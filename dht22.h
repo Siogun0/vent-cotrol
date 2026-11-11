@@ -3,8 +3,8 @@
 #define DHT22_PIN    40
 #define DHTTYPE      DHT22
 
-extern volatile float temperatureSelf;
-extern volatile float humiditySelf;
+float* temperature;
+float* humidity;
 
 TaskHandle_t dht22TaskHandle = NULL;
 
@@ -16,8 +16,8 @@ void dht22Task(void *pvParameters) {
 
     uint8_t error = read_dht(t, h, DHT22_PIN, DHTTYPE);
     if (!error) {
-      humiditySelf = h;
-      temperatureSelf = t;
+      *humidity = h;
+      *temperature = t;
       // Serial.printf("%f C %f % \n", t, h);
     }
     else
@@ -29,8 +29,10 @@ void dht22Task(void *pvParameters) {
   }
 }
 
-void tempSensorInit()
+void tempSensorInit(float* temp, float* hum)
 {
+  temperature = temp;
+  humidity = hum;
   // Создаем задачу FreeRTOS
   xTaskCreatePinnedToCore(
     dht22Task,            // Функция, которая будет выполняться

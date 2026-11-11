@@ -4,12 +4,34 @@
 #include <stdint.h>
 #include "src/ui/vars.h"
 
-extern int32_t brightness;
-extern int32_t brightness_idle;
-extern int32_t idle_timeout;
-extern bool idle_is_active;
+struct Var
+{
+  float temperatureSelf;
+  float humiditySelf;
 
-extern int32_t scenario_id_active;
+  char ip_address[16];
+  char temperature_str[20];
+  char power_str[20];
+  char time_str[10];
+  status_color can_status;
+  status_color wifi_status;
+  status_color bt_status ;
+
+  char wifi_ssid[32];
+  char wifi_password[64];
+
+  int32_t brightness;
+  int32_t brightness_idle;
+  int32_t idle_timeout;
+  bool idle_is_active;
+
+  int32_t scenario_id_active;
+};
+
+extern struct Var var;
+// extern volatile t_can_node_panel_bus0_input can_in;
+// extern volatile t_can_node_panel_bus0_output can_out;
+
 
 const char *get_var_family_room_aqi_str();
 void set_var_family_room_aqi_str(const char *value);

@@ -35,6 +35,7 @@ extern "C" {
 // [w] Опрос датчиков комнат
 // [x] Вывод данный о /heap
 // [ ] Плавное затухание подсветки
+// [ ] Переменные в общую структуру + native_variables.c
 // {x} Порча heap в touchScreen / new i2c driver / new Esp Panel
 //=====================================
 
@@ -55,24 +56,31 @@ volatile t_can_node_panel_bus0_output can_out;
 const char* ntpServer = "pool.ntp.org";
 const char* timeZone = "MSK-3";
 
-volatile float temperatureSelf = -127.0f;
-volatile float humiditySelf = -1.0f;
+Var var =
+{
+  .temperatureSelf = -127.0f,
+  .humiditySelf = -1.0f,
 
-// === Native global variable ===
-char ip_address[] = "---.---.---.---";
-char temperature_str[20] = { 0 };
-char power_str[20] = { 0 };
-char time_str[10] = { 0 };
-status_color can_status = status_color_GREY;
-status_color wifi_status = status_color_GREY;
-status_color bt_status = status_color_GREY;
+  .ip_address = "---.---.---.---",
+  .temperature_str = "",
+  .power_str = "",
+  .time_str = "",
+  .can_status = status_color_GREY,
+  .wifi_status = status_color_GREY,
+  .bt_status = status_color_GREY,
 
-int32_t brightness = 255;
-int32_t brightness_idle = 128;
-int32_t idle_timeout = 5;
-bool idle_is_active = false;
+  .wifi_ssid = "",
+  .wifi_password = "",
 
-int32_t scenario_id_active;
+  .brightness = 255,
+  .brightness_idle = 128,
+  .idle_timeout = 5,
+  .idle_is_active = false,
+
+  .scenario_id_active = 0
+};
+
+
 
 int status_bar_update_req = 0;
 
@@ -80,8 +88,6 @@ XcpBridge* xcpBridge_vent;
 XcpBridge* xcpBridge_vent1;
 Preferences prefs;
 
-char wifi_ssid[32] = { 0 };
-char wifi_password[64] = { 0 };
 
 void setup() {
 // Аппаратный детектор порчи кучи (Heap Corruption Detection)
@@ -127,13 +133,13 @@ void setup() {
   WiFi.mode(WIFI_STA); 
   wifi_config_t conf;
   esp_err_t res = esp_wifi_get_config(WIFI_IF_STA, &conf);
-  strncpy(wifi_ssid, (char*)conf.sta.ssid, sizeof(wifi_ssid) / sizeof(char));
-  strncpy(wifi_password, (char*)conf.sta.password, sizeof(wifi_password) / sizeof(char));
+  strncpy(var.wifi_ssid, (char*)conf.sta.ssid, sizeof(var.wifi_ssid) / sizeof(char));
+  strncpy(var.wifi_password, (char*)conf.sta.password, sizeof(var.wifi_password) / sizeof(char));
   WiFi.begin();
 
   configTzTime(timeZone, ntpServer);
 
-  tempSensorInit();
+  tempSensorInit(&var.temperatureSelf, &var.humiditySelf);
 
   // TCP for XCP
   xcpBridge_vent = new XcpBridge(XCP_UDP_TCP, 18001, 20001, 0x7AE, 0x7AF);
@@ -229,7 +235,7 @@ void action_connect_wifi(lv_event_t *e) {
   while (WiFi.status() == WL_CONNECTED) {
     delay(100);
   }
-  WiFi.begin(wifi_ssid, wifi_password);
+  WiFi.begin(var.wifi_ssid, var.wifi_password);
 }
 
 void action_reset_request(lv_event_t *e) {
@@ -249,11 +255,11 @@ void status_update_poll(void)
     localtime_r(&now, &timeinfo);
     if(timeinfo.tm_year > (2020 - 1900))
     {
-      strftime(time_str, sizeof(time_str), "%H:%M", &timeinfo);
+      strftime(var.time_str, sizeof(var.time_str), "%H:%M", &timeinfo);
     }
     else
     {
-      strcpy(time_str, "--:--");
+      strcpy(var.time_str, "--:--");
     }
 
     // WIFI
@@ -278,24 +284,24 @@ void status_update_poll(void)
 
     if(can_in.alive.power_status)
     {
-      sprintf(power_str, "%.1fV %.2fA %.1fW", can_in.POWER_STATUS.V_12V, can_in.POWER_STATUS.I_12V, can_in.POWER_STATUS.P_12V);
+      sprintf(var.power_str, "%.1fV %.2fA %.1fW", can_in.POWER_STATUS.V_12V, can_in.POWER_STATUS.I_12V, can_in.POWER_STATUS.P_12V);
     }
     else
     {
-      sprintf(power_str, "No power data");
+      sprintf(var.power_str, "No power data");
     }
 
     // Temperature
 #ifdef DS18B20_USED
-  if (temperatureSelf > -126.0f)
-    sprintf(temperature_str, "%.2f°C", temperatureSelf);
+  if (var.temperatureSelf > -126.0f)
+    sprintf(var.temperature_str, "%.2f°C", var.temperatureSelf);
   else
-    sprintf(temperature_str, "--°C");
+    sprintf(var.temperature_str, "--°C");
 #elif defined(DHT22_USED)
-  if (temperatureSelf > -126.0f)
-    sprintf(temperature_str, "%.1f°C %.0f%%", temperatureSelf, humiditySelf);
+  if (var.temperatureSelf > -126.0f)
+    sprintf(var.temperature_str, "%.1f°C %.0f%%", var.temperatureSelf, var.humiditySelf);
   else
-    sprintf(temperature_str, "--°C --%%");
+    sprintf(var.temperature_str, "--°C --%%");
 #else
   sprintf("");
 #endif
@@ -304,78 +310,78 @@ void status_update_poll(void)
 
 // Native global variables
 status_color get_var_can_status() {
-    return can_status;
+    return var.can_status;
 }
 
 void set_var_can_status(status_color value) {
-    can_status = value;
+    var.can_status = value;
 }
 
 status_color get_var_wifi_status() {
-    return wifi_status;
+    return var.wifi_status;
 }
 
 void set_var_wifi_status(status_color value) {
-    wifi_status = value;
+    var.wifi_status = value;
 }
 status_color get_var_bt_status() {
-    return bt_status;
+    return var.bt_status;
 }
 
 void set_var_bt_status(status_color value) {
-    bt_status = value;
+    var.bt_status = value;
 }
 
 const char *get_var_ip_address() {
-    return ip_address;
+    return var.ip_address;
 }
 
 void set_var_ip_address(const char *value) {
-    strncpy(ip_address, value, sizeof(ip_address) / sizeof(char));
-    ip_address[sizeof(ip_address) / sizeof(char) - 1] = 0;
+    strncpy(var.ip_address, value, sizeof(var.ip_address) / sizeof(char));
+    var.ip_address[sizeof(var.ip_address) / sizeof(char) - 1] = 0;
 }
 
 const char *get_var_time_str() {
-    return time_str;
+    return var.time_str;
 }
 
 void set_var_time_str(const char *value) {
-    strncpy(time_str, value, sizeof(time_str) / sizeof(char));
-    time_str[sizeof(time_str) / sizeof(char) - 1] = 0;
+    strncpy(var.time_str, value, sizeof(var.time_str) / sizeof(char));
+    var.time_str[sizeof(var.time_str) / sizeof(char) - 1] = 0;
 }
 
 const char *get_var_power_str() {
-    return power_str;
+    return var.power_str;
 }
 
 void set_var_power_str(const char *value) {
-    strncpy(power_str, value, sizeof(power_str) / sizeof(char));
-    power_str[sizeof(power_str) / sizeof(char) - 1] = 0;
+    strncpy(var.power_str, value, sizeof(var.power_str) / sizeof(char));
+    var.power_str[sizeof(var.power_str) / sizeof(char) - 1] = 0;
 }
 
 const char *get_var_temperature_str() {
-    return temperature_str;
+    return var.temperature_str;
 }
 
 void set_var_temperature_str(const char *value) {
-    strncpy(temperature_str, value, sizeof(temperature_str) / sizeof(char));
-    temperature_str[sizeof(temperature_str) / sizeof(char) - 1] = 0;
+    strncpy(var.temperature_str, value, sizeof(var.temperature_str) / sizeof(char));
+    var.temperature_str[sizeof(var.temperature_str) / sizeof(char) - 1] = 0;
 }
 
 float get_var_temperature() {
-    return temperatureSelf;
+    return var.temperatureSelf;
 }
 
 void set_var_temperature(float value) {
-    temperatureSelf = value;
+    var.temperatureSelf = value;
 }
 
 float get_var_humidity() {
-    return humiditySelf;
+    return var.humiditySelf;
 }
 
 void set_var_humidity(float value) {
-    humiditySelf = value;
+    var.humiditySelf = value;
 }
 
 float get_var_voltage() {
@@ -401,9 +407,9 @@ int32_t get_var_supply_fan_speed() {
 
 void set_var_supply_fan_speed(int32_t value) {
     can_out.CTRL_FAN.FAN_1_REQ = constrain(value, 0, 255);
-    if (scenario_id_active == MANUAL_CONTROL)
+    if (var.scenario_id_active == MANUAL_CONTROL)
     {
-      scenarios[scenario_id_active].supply_fan_speed = can_out.CTRL_FAN.FAN_1_REQ;
+      scenarios[var.scenario_id_active].supply_fan_speed = can_out.CTRL_FAN.FAN_1_REQ;
     }
     notifyChageValue();
 }
@@ -416,9 +422,9 @@ int32_t get_var_exhaust_fan_speed() {
 
 void set_var_exhaust_fan_speed(int32_t value) {
     can_out.CTRL_FAN.FAN_2_REQ = constrain(value, 0, 255);
-    if (scenario_id_active == MANUAL_CONTROL)
+    if (var.scenario_id_active == MANUAL_CONTROL)
     {
-      scenarios[scenario_id_active].exhaust_fan_speed = can_out.CTRL_FAN.FAN_2_REQ;
+      scenarios[var.scenario_id_active].exhaust_fan_speed = can_out.CTRL_FAN.FAN_2_REQ;
     }
     notifyChageValue();
 }
@@ -432,9 +438,9 @@ int32_t get_var_family_room_valve() {
 void set_var_family_room_valve(int32_t value) {
     can_out.CTRL_VALVE.VALVE_1_REQ = constrain(value, 0, 255);
     can_out.tx_now.ctrl_valve = 1;
-    if (scenario_id_active == MANUAL_CONTROL)
+    if (var.scenario_id_active == MANUAL_CONTROL)
     {
-      scenarios[scenario_id_active].family_room_valve = can_out.CTRL_VALVE.VALVE_1_REQ;
+      scenarios[var.scenario_id_active].family_room_valve = can_out.CTRL_VALVE.VALVE_1_REQ;
     }
     notifyChageValue();
 }
@@ -448,9 +454,9 @@ int32_t get_var_master_badroom_valve() {
 void set_var_master_badroom_valve(int32_t value) {
     can_out.CTRL_VALVE.VALVE_2_REQ = constrain(value, 0, 255);
     can_out.tx_now.ctrl_valve = 1;
-    if (scenario_id_active == MANUAL_CONTROL)
+    if (var.scenario_id_active == MANUAL_CONTROL)
     {
-      scenarios[scenario_id_active].master_badroom_valve = can_out.CTRL_VALVE.VALVE_2_REQ;
+      scenarios[var.scenario_id_active].master_badroom_valve = can_out.CTRL_VALVE.VALVE_2_REQ;
     }
     notifyChageValue();
 }
@@ -464,9 +470,9 @@ int32_t get_var_children_room_valve() {
 void set_var_children_room_valve(int32_t value) {
     can_out.CTRL_VALVE.VALVE_3_REQ = constrain(value, 0, 255);
     can_out.tx_now.ctrl_valve = 1;
-    if (scenario_id_active == MANUAL_CONTROL)
+    if (var.scenario_id_active == MANUAL_CONTROL)
     {
-      scenarios[scenario_id_active].children_room_valve = can_out.CTRL_VALVE.VALVE_3_REQ;
+      scenarios[var.scenario_id_active].children_room_valve = can_out.CTRL_VALVE.VALVE_3_REQ;
     }
     notifyChageValue();
 }
@@ -480,9 +486,9 @@ int32_t get_var_pantry_room_valve() {
 void set_var_pantry_room_valve(int32_t value) {
     can_out.CTRL_VALVE.VALVE_4_REQ = constrain(value, 0, 255);
     can_out.tx_now.ctrl_valve = 1;
-    if (scenario_id_active == MANUAL_CONTROL)
+    if (var.scenario_id_active == MANUAL_CONTROL)
     {
-      scenarios[scenario_id_active].pantry_room_valve = can_out.CTRL_VALVE.VALVE_4_REQ;
+      scenarios[var.scenario_id_active].pantry_room_valve = can_out.CTRL_VALVE.VALVE_4_REQ;
     }
     notifyChageValue();
 }
@@ -495,9 +501,9 @@ int32_t get_var_toilet_exhaust_valve() {
 
 void set_var_toilet_exhaust_valve(int32_t value) {
     can_out.CTRL_VALVE.VALVE_5_REQ = value ? 100 : 0;
-    if (scenario_id_active == MANUAL_CONTROL)
+    if (var.scenario_id_active == MANUAL_CONTROL)
     {
-      scenarios[scenario_id_active].toilet_exhaust_valve = can_out.CTRL_VALVE.VALVE_5_REQ;
+      scenarios[var.scenario_id_active].toilet_exhaust_valve = can_out.CTRL_VALVE.VALVE_5_REQ;
     }
     notifyChageValue();
 }
@@ -510,100 +516,100 @@ int32_t get_var_bathroom_exhaust_valve() {
 
 void set_var_bathroom_exhaust_valve(int32_t value) {
     can_out.CTRL_VALVE.VALVE_6_REQ = value ? 100 : 0;
-    if (scenario_id_active == MANUAL_CONTROL)
+    if (var.scenario_id_active == MANUAL_CONTROL)
     {
-      scenarios[scenario_id_active].bathroom_exhaust_valve = can_out.CTRL_VALVE.VALVE_6_REQ;
+      scenarios[var.scenario_id_active].bathroom_exhaust_valve = can_out.CTRL_VALVE.VALVE_6_REQ;
     }
     notifyChageValue();
 }
 
 int32_t get_var_brightness() {
-    return brightness;
+    return var.brightness;
 }
 
 void set_var_brightness(int32_t value) {
-    brightness = constrain(value, 0, 100);
-    set_brightness(brightness);
+    var.brightness = constrain(value, 0, 100);
+    set_brightness(var.brightness);
     notifyChageValue();
 }
 
 int32_t get_var_brightness_idle() {
-    return brightness_idle;
+    return var.brightness_idle;
 }
 
 void set_var_brightness_idle(int32_t value) {
-    brightness_idle = constrain(value, 0, 100);
+    var.brightness_idle = constrain(value, 0, 100);
     notifyChageValue();
 }
 
 int32_t get_var_idle_timeout() {
-    return idle_timeout;
+    return var.idle_timeout;
 }
 
 void set_var_idle_timeout(int32_t value) {
-    idle_timeout = value;
+    var.idle_timeout = value;
     notifyChageValue();
 }
 
 bool get_var_idle_is_active() {
-  if (lv_display_get_inactive_time(NULL) > idle_timeout * 1000)
+  if (lv_display_get_inactive_time(NULL) > var.idle_timeout * 1000)
   {
-    if (!idle_is_active)
+    if (!var.idle_is_active)
     {
-      set_brightness(brightness_idle);
+      set_brightness(var.brightness_idle);
     }
-    idle_is_active = true;
+    var.idle_is_active = true;
   }
   else
   {
-    if (idle_is_active)
+    if (var.idle_is_active)
     {
-      set_brightness(brightness);
+      set_brightness(var.brightness);
     }
-    idle_is_active = false;
+    var.idle_is_active = false;
   }
-  return idle_is_active;
+  return var.idle_is_active;
 }
 
 void set_var_idle_is_active(bool value) {
-    // idle_is_active = value;
+    // var.idle_is_active = value;
     Serial.println("Idle is active");
 }
 
 const char *get_var_wifi_ssid() {
-    return wifi_ssid;
+    return var.wifi_ssid;
 }
 
 void set_var_wifi_ssid(const char *value) {
-    strncpy(wifi_ssid, value, sizeof(wifi_ssid) / sizeof(char));
-    wifi_ssid[sizeof(wifi_ssid) / sizeof(char) - 1] = 0;
+    strncpy(var.wifi_ssid, value, sizeof(var.wifi_ssid) / sizeof(char));
+    var.wifi_ssid[sizeof(var.wifi_ssid) / sizeof(char) - 1] = 0;
 }
 
 const char *get_var_wifi_password() {
-    return wifi_password;
+    return var.wifi_password;
 }
 
 void set_var_wifi_password(const char *value) {
-    strncpy(wifi_password, value, sizeof(wifi_password) / sizeof(char));
-    wifi_password[sizeof(wifi_password) / sizeof(char) - 1] = 0;
+    strncpy(var.wifi_password, value, sizeof(var.wifi_password) / sizeof(char));
+    var.wifi_password[sizeof(var.wifi_password) / sizeof(char) - 1] = 0;
 }
 
 int32_t get_var_scenario_id_active() {
-    return scenario_id_active;
+    return var.scenario_id_active;
 }
 
 void set_var_scenario_id_active(int32_t value) {
-  if (scenario_id_active != value && scenario_id_active >= 0 && scenario_id_active < scenarios_number)
+  if (var.scenario_id_active != value && var.scenario_id_active >= 0 && var.scenario_id_active < scenarios_number)
   {
-    scenario_id_active = value;
-    can_out.CTRL_VALVE.VALVE_1_REQ = scenarios[scenario_id_active].family_room_valve;
-    can_out.CTRL_VALVE.VALVE_2_REQ = scenarios[scenario_id_active].master_badroom_valve;
-    can_out.CTRL_VALVE.VALVE_3_REQ = scenarios[scenario_id_active].children_room_valve;
-    can_out.CTRL_VALVE.VALVE_4_REQ = scenarios[scenario_id_active].pantry_room_valve;
-    can_out.CTRL_VALVE.VALVE_5_REQ = scenarios[scenario_id_active].toilet_exhaust_valve;
-    can_out.CTRL_VALVE.VALVE_6_REQ = scenarios[scenario_id_active].bathroom_exhaust_valve;
-    can_out.CTRL_FAN.FAN_1_REQ     = scenarios[scenario_id_active].supply_fan_speed;
-    can_out.CTRL_FAN.FAN_2_REQ     = scenarios[scenario_id_active].exhaust_fan_speed;
+    var.scenario_id_active = value;
+    can_out.CTRL_VALVE.VALVE_1_REQ = scenarios[var.scenario_id_active].family_room_valve;
+    can_out.CTRL_VALVE.VALVE_2_REQ = scenarios[var.scenario_id_active].master_badroom_valve;
+    can_out.CTRL_VALVE.VALVE_3_REQ = scenarios[var.scenario_id_active].children_room_valve;
+    can_out.CTRL_VALVE.VALVE_4_REQ = scenarios[var.scenario_id_active].pantry_room_valve;
+    can_out.CTRL_VALVE.VALVE_5_REQ = scenarios[var.scenario_id_active].toilet_exhaust_valve;
+    can_out.CTRL_VALVE.VALVE_6_REQ = scenarios[var.scenario_id_active].bathroom_exhaust_valve;
+    can_out.CTRL_FAN.FAN_1_REQ     = scenarios[var.scenario_id_active].supply_fan_speed;
+    can_out.CTRL_FAN.FAN_2_REQ     = scenarios[var.scenario_id_active].exhaust_fan_speed;
 
     notifyChageValue();
   }
@@ -624,7 +630,7 @@ void loadLastState(void)
   can_out.CTRL_FAN.FAN_1_REQ     = prefs.getUChar("fan_1", 50);
   can_out.CTRL_FAN.FAN_2_REQ     = prefs.getUChar("fan_2", 50);
 
-  scenario_id_active             = prefs.getInt("scenario_id", 1);
+  var.scenario_id_active         = prefs.getInt("scenario_id", 1);
 
   scenarios[MANUAL_CONTROL].family_room_valve       = prefs.getUChar("valve_1_mn", scenarios[MANUAL_CONTROL].family_room_valve);
   scenarios[MANUAL_CONTROL].master_badroom_valve    = prefs.getUChar("valve_2_mn", scenarios[MANUAL_CONTROL].master_badroom_valve);
@@ -636,9 +642,9 @@ void loadLastState(void)
   scenarios[MANUAL_CONTROL].exhaust_fan_speed       = prefs.getUChar("fan_2_mn", scenarios[MANUAL_CONTROL].exhaust_fan_speed);
 
   prefs.begin("settings");
-  brightness = prefs.getUChar("brightness", 255);
-  brightness_idle = prefs.getUChar("brightness_idle", 100);
-  idle_timeout = prefs.getInt("idle_timeout", 30);
+  var.brightness = prefs.getUChar("brightness", 255);
+  var.brightness_idle = prefs.getUChar("brightness_idle", 100);
+  var.idle_timeout = prefs.getInt("idle_timeout", 30);
   prefs.end();
 
   lastChangingValue = millis();
@@ -658,7 +664,7 @@ void saveCurrentStatePoll(void)
     prefs.putUChar("fan_1", can_out.CTRL_FAN.FAN_1_REQ);
     prefs.putUChar("fan_2", can_out.CTRL_FAN.FAN_2_REQ);
 
-    prefs.putInt("scenario_id", scenario_id_active);
+    prefs.putInt("scenario_id", var.scenario_id_active);
 
     prefs.putUChar("valve_1_mn", scenarios[MANUAL_CONTROL].family_room_valve);
     prefs.putUChar("valve_2_mn", scenarios[MANUAL_CONTROL].master_badroom_valve);
@@ -669,9 +675,9 @@ void saveCurrentStatePoll(void)
     prefs.putUChar("fan_1_mn",   scenarios[MANUAL_CONTROL].supply_fan_speed);
     prefs.putUChar("fan_2_mn",   scenarios[MANUAL_CONTROL].exhaust_fan_speed);      
 
-    prefs.putUChar("brightness", brightness);
-    prefs.putUChar("brightness_idle", brightness_idle);
-    prefs.putInt("idle_timeout", idle_timeout);
+    prefs.putUChar("brightness", var.brightness);
+    prefs.putUChar("brightness_idle", var.brightness_idle);
+    prefs.putInt("idle_timeout", var.idle_timeout);
     prefs.end();
 
     lastChangingValue = millis();
