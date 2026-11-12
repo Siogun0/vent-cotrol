@@ -33,7 +33,6 @@ typedef struct _objects_t {
     lv_obj_t *status_bar__bluetooth;
     lv_obj_t *status_bar__temperature;
     lv_obj_t *status_bar__power_param;
-    lv_obj_t *background_image_1;
     lv_obj_t *family_room_state_3;
     lv_obj_t *family_room_state;
     lv_obj_t *obj0;

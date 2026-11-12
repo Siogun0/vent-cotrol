@@ -307,6 +307,11 @@ void status_update_poll(void)
 #else
   sprintf("");
 #endif
+
+  // Rooms data
+  prepare_room_data(&var.familyroom, &var.familyroom_data);
+  prepare_room_data(&var.master_bedroom, &var.master_bedroom_data);
+  prepare_room_data(&var.childroom, &var.childroom_data);
   }
 }
 

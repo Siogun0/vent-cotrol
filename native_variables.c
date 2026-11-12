@@ -5,26 +5,44 @@ void notifyChageValue(void)
   lastChangingValue = millis();
 }
 
+void prepare_room_data(roomStateOut_t* out, const roomStateIn_t* in)
+{
+    if (!(out && in)) return;
+    out->alive = in->alive;
+    // if (in->alive)
+    {
+        snprintf(out->aqi, sizeof(out->aqi), "%d", in->aqi);
+        snprintf(out->temperature, sizeof(out->temperature), "%.1f °C", in->temperature);
+        snprintf(out->humidity, sizeof(out->humidity), "%.0f %%", in->humidity);
+        snprintf(out->tvoc, sizeof(out->tvoc), "%d ppm", in->tvoc);
+        snprintf(out->eco2, sizeof(out->eco2), "%d ppm", in->eco2);
+        snprintf(out->flow, sizeof(out->flow), "%.1f м³/ч", in->flow);
+        if (in->moving_flag) out->presence = human_presence_MOVING;
+        else if (in->static_flag) out->presence = human_presence_PRESENCE;
+        else out->presence = human_presence_NONE;
+    }
+}
+
 const char *get_var_family_room_aqi_str() {
-    return "3";
+    return var.familyroom.aqi;
 }
 
 void set_var_family_room_aqi_str(const char *value) {}
 
 const char *get_var_family_room_temp_str() {
-    return "20.0°C";
+    return var.familyroom.temperature;
 }
 
 void set_var_family_room_temp_str(const char *value) {}
 
 const char *get_var_family_room_humid_str() {
-    return "68%";
+    return var.familyroom.humidity;
 }
 
 void set_var_family_room_humid_str(const char *value) {}
 
 const char *get_var_family_room_tvoc_str() {
-    return "12345 ppm";
+    return var.familyroom.tvoc;
 }
 
 void set_var_family_room_tvoc_str(const char *value) {
@@ -33,7 +51,7 @@ void set_var_family_room_tvoc_str(const char *value) {
 }
 
 const char *get_var_family_room_eco2_str() {
-    return "450 ppm";
+    return var.familyroom.eco2;
 }
 
 void set_var_family_room_eco2_str(const char *value) {
@@ -42,7 +60,7 @@ void set_var_family_room_eco2_str(const char *value) {
 }
 
 const char *get_var_master_bedroom_aqi_str() {
-    return "1";
+    return var.master_bedroom.aqi;
 }
 
 void set_var_master_bedroom_aqi_str(const char *value) {
@@ -51,7 +69,7 @@ void set_var_master_bedroom_aqi_str(const char *value) {
 }
 
 const char *get_var_master_bedroom_temp_str() {
-    return "21.2°C";
+    return var.master_bedroom.temperature;
 }
 
 void set_var_master_bedroom_temp_str(const char *value) {
@@ -60,7 +78,7 @@ void set_var_master_bedroom_temp_str(const char *value) {
 }
 
 const char *get_var_master_bedroom_humid_str() {
-    return "51%";
+    return var.master_bedroom.humidity;
 }
 
 void set_var_master_bedroom_humid_str(const char *value) {
@@ -69,7 +87,7 @@ void set_var_master_bedroom_humid_str(const char *value) {
 }
 
 const char *get_var_master_bedroom_tvoc_str() {
-    return "666";
+    return var.master_bedroom.tvoc;
 }
 
 void set_var_master_bedroom_tvoc_str(const char *value) {
@@ -78,7 +96,7 @@ void set_var_master_bedroom_tvoc_str(const char *value) {
 }
 
 const char *get_var_master_bedroom_eco2_str() {
-    return "555";
+    return var.master_bedroom.eco2;
 }
 
 void set_var_master_bedroom_eco2_str(const char *value) {
@@ -87,7 +105,7 @@ void set_var_master_bedroom_eco2_str(const char *value) {
 }
 
 const char *get_var_childroom_aqi_str() {
-    return "2";
+    return var.childroom.aqi;
 }
 
 void set_var_childroom_aqi_str(const char *value) {
@@ -96,7 +114,7 @@ void set_var_childroom_aqi_str(const char *value) {
 }
 
 const char *get_var_childroom_temp_str() {
-    return "-30.0°C";
+    return var.childroom.temperature;
 }
 
 void set_var_childroom_temp_str(const char *value) {
@@ -105,7 +123,7 @@ void set_var_childroom_temp_str(const char *value) {
 }
 
 const char *get_var_childroom_humid_str() {
-    return "100%";
+    return var.childroom.humidity;
 }
 
 void set_var_childroom_humid_str(const char *value) {
@@ -114,7 +132,7 @@ void set_var_childroom_humid_str(const char *value) {
 }
 
 const char *get_var_childroom_tvoc_str() {
-    return "65500";
+    return var.childroom.tvoc;
 }
 
 void set_var_childroom_tvoc_str(const char *value) {
@@ -123,7 +141,7 @@ void set_var_childroom_tvoc_str(const char *value) {
 }
 
 const char *get_var_childroom_eco2_str() {
-    return "10";
+    return var.childroom.eco2;
 }
 
 void set_var_childroom_eco2_str(const char *value) {
@@ -132,7 +150,7 @@ void set_var_childroom_eco2_str(const char *value) {
 }
 
 const char *get_var_family_room_flow_str() {
-    return "25 м³/ч";
+    return var.familyroom.flow;
 }
 
 void set_var_family_room_flow_str(const char *value) {
@@ -141,7 +159,7 @@ void set_var_family_room_flow_str(const char *value) {
 }
 
 const char *get_var_master_bedroom_flow_str() {
-    return "5 м³/ч";
+    return var.master_bedroom.flow;
 }
 
 void set_var_master_bedroom_flow_str(const char *value) {
@@ -150,7 +168,7 @@ void set_var_master_bedroom_flow_str(const char *value) {
 }
 
 const char *get_var_childroom_flow_str() {
-    return "15 м³/ч";
+    return var.childroom.flow;
 }
 
 void set_var_childroom_flow_str(const char *value) {
@@ -159,7 +177,7 @@ void set_var_childroom_flow_str(const char *value) {
 }
 
 human_presence get_var_family_room_moving() {
-    return human_presence_MOVING;
+    return var.familyroom.presence;
 }
 
 void set_var_family_room_moving(human_presence value) {
@@ -167,7 +185,7 @@ void set_var_family_room_moving(human_presence value) {
 }
 
 human_presence get_var_master_bedroom_moving() {
-    return human_presence_NONE;
+    return var.master_bedroom.presence;
 }
 
 void set_var_master_bedroom_moving(human_presence value) {
@@ -175,7 +193,7 @@ void set_var_master_bedroom_moving(human_presence value) {
 }
 
 human_presence get_var_childroom_moving() {
-    return human_presence_PRESENCE;
+    return var.childroom.presence;
 }
 
 void set_var_childroom_moving(human_presence value) {

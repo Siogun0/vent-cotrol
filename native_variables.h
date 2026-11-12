@@ -9,7 +9,21 @@ extern "C" {
 #include "can_node_panel_bus0.h"
 #include "scenarios.h"
 
-struct RoomState
+struct RoomStateIn
+{
+  bool alive;
+  uint8_t aqi;
+  float temperature;
+  float humidity;
+  uint16_t tvoc;
+  uint16_t eco2;
+  float flow;
+  bool presence_flag;
+  bool static_flag;
+  bool moving_flag;
+};
+
+struct RoomStateOut
 {
   bool alive;
   char aqi[4];
@@ -17,9 +31,12 @@ struct RoomState
   char humidity[10];
   char tvoc[10];
   char eco2[10];
-  char flow[10];
+  char flow[12];
   human_presence presence;
 };
+
+typedef struct RoomStateIn  roomStateIn_t;
+typedef struct RoomStateOut roomStateOut_t;
 
 struct Var
 {
@@ -44,9 +61,13 @@ struct Var
 
   int32_t scenario_id_active;
 
-  struct RoomState familyroom;
-  struct RoomState master_bedroom;
-  struct RoomState childroom;
+  roomStateIn_t familyroom_data;
+  roomStateIn_t master_bedroom_data;
+  roomStateIn_t childroom_data;
+
+  roomStateOut_t familyroom;
+  roomStateOut_t master_bedroom;
+  roomStateOut_t childroom;
 };
 
 extern struct Var var;
@@ -56,6 +77,7 @@ extern volatile t_can_node_panel_bus0_output can_out;
 extern uint32_t lastChangingValue;
 void notifyChageValue(void);
 void set_brightness(int value);
+void prepare_room_data(roomStateOut_t* out, const roomStateIn_t* in);
 
 const char *get_var_family_room_aqi_str();
 void set_var_family_room_aqi_str(const char *value);

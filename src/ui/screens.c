@@ -13,7 +13,7 @@
 objects_t objects;
 
 static const char *screen_names[] = { "Main", "Manual", "Settings", "Idle", "Scenarios" };
-static const char *object_names[] = { "main", "manual", "settings", "idle", "scenarios", "status_bar", "status_bar__obj0", "status_bar__time", "status_bar__can", "status_bar__wi_fi", "status_bar__bluetooth", "status_bar__temperature", "status_bar__power_param", "background_image_1", "family_room_state_3", "family_room_state", "obj0", "family_room_temperature", "family_room_humidity", "family_room_eco2", "family_room_tvoc", "family_room_air_quality", "family_room_air_flow", "family_room_state_1", "obj1", "family_room_temperature_1", "family_room_humidity_1", "family_room_eco2_1", "family_room_tvoc_1", "family_room_air_quality_1", "family_room_air_flow_1", "family_room_state_2", "obj2", "family_room_temperature_2", "family_room_humidity_2", "family_room_eco2_2", "family_room_tvoc_2", "family_room_air_quality_2", "family_room_air_flow_2", "obj3", "obj4", "obj5", "obj6", "obj7", "obj8", "obj9", "obj10", "obj11", "obj12", "background_image", "input_flow", "valve1", "obj13", "valve2", "obj14", "valve3", "obj15", "valve4", "obj16", "output_flow", "obj17", "obj18", "valve5", "valve6", "fans", "fans_common_speed", "obj19", "fans_common_speed_1", "obj20", "obj21", "ssid_text", "obj22", "password_text", "obj23", "conect_wifi", "ip_address", "power_data_hiden", "brightnes_slider", "brightnes_idle_slider", "idle_timeout", "reset_button", "keyboard", "numboard", "modal_reset_overlay", "obj24", "obj25", "obj26", "idle_time", "idle_temperature", "obj27", "scenario_button_1", "scenario_1", "obj28", "obj29", "obj30", "obj31", "obj32", "obj33", "obj34", "obj35", "obj36", "obj37", "obj38", "obj39", "obj40", "obj41", "obj42", "obj43" };
+static const char *object_names[] = { "main", "manual", "settings", "idle", "scenarios", "status_bar", "status_bar__obj0", "status_bar__time", "status_bar__can", "status_bar__wi_fi", "status_bar__bluetooth", "status_bar__temperature", "status_bar__power_param", "family_room_state_3", "family_room_state", "obj0", "family_room_temperature", "family_room_humidity", "family_room_eco2", "family_room_tvoc", "family_room_air_quality", "family_room_air_flow", "family_room_state_1", "obj1", "family_room_temperature_1", "family_room_humidity_1", "family_room_eco2_1", "family_room_tvoc_1", "family_room_air_quality_1", "family_room_air_flow_1", "family_room_state_2", "obj2", "family_room_temperature_2", "family_room_humidity_2", "family_room_eco2_2", "family_room_tvoc_2", "family_room_air_quality_2", "family_room_air_flow_2", "obj3", "obj4", "obj5", "obj6", "obj7", "obj8", "obj9", "obj10", "obj11", "obj12", "background_image", "input_flow", "valve1", "obj13", "valve2", "obj14", "valve3", "obj15", "valve4", "obj16", "output_flow", "obj17", "obj18", "valve5", "valve6", "fans", "fans_common_speed", "obj19", "fans_common_speed_1", "obj20", "obj21", "ssid_text", "obj22", "password_text", "obj23", "conect_wifi", "ip_address", "power_data_hiden", "brightnes_slider", "brightnes_idle_slider", "idle_timeout", "reset_button", "keyboard", "numboard", "modal_reset_overlay", "obj24", "obj25", "obj26", "idle_time", "idle_temperature", "obj27", "scenario_button_1", "scenario_1", "obj28", "obj29", "obj30", "obj31", "obj32", "obj33", "obj34", "obj35", "obj36", "obj37", "obj38", "obj39", "obj40", "obj41", "obj42", "obj43" };
 
 //
 // Event handlers
@@ -39,7 +39,7 @@ static void event_handler_cb_main_family_room_state_3(lv_event_t *e) {
     
     if (event == LV_EVENT_PRESSED) {
         e->user_data = (void *)0;
-        flowPropagateValueLVGLEvent(flowState, 2, 0, e);
+        flowPropagateValueLVGLEvent(flowState, 0, 0, e);
     }
 }
 
@@ -563,14 +563,6 @@ void create_screen_main() {
     {
         lv_obj_t *parent_obj = obj;
         {
-            // BackgroundImage_1
-            lv_obj_t *obj = lv_image_create(parent_obj);
-            objects.background_image_1 = obj;
-            lv_obj_set_pos(obj, 0, 0);
-            lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-            lv_image_set_src(obj, &img_background);
-        }
-        {
             // family_room_state_3
             lv_obj_t *obj = lv_obj_create(parent_obj);
             objects.family_room_state_3 = obj;
@@ -678,7 +670,7 @@ void create_screen_main() {
                 }
                 {
                     lv_obj_t *obj = lv_label_create(parent_obj);
-                    lv_obj_set_pos(obj, 216, 76);
+                    lv_obj_set_pos(obj, 183, 76);
                     lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
                     add_style_label_blue(obj);
                     lv_label_set_text_static(obj, "eCO₂");
@@ -687,7 +679,7 @@ void create_screen_main() {
                     // family_room_eco2
                     lv_obj_t *obj = lv_label_create(parent_obj);
                     objects.family_room_eco2 = obj;
-                    lv_obj_set_pos(obj, 262, 76);
+                    lv_obj_set_pos(obj, 229, 76);
                     lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
                     add_style_label_white(obj);
                     lv_obj_set_style_text_color(obj, lv_color_hex(0xffffff), LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -835,7 +827,7 @@ void create_screen_main() {
                 }
                 {
                     lv_obj_t *obj = lv_label_create(parent_obj);
-                    lv_obj_set_pos(obj, 216, 76);
+                    lv_obj_set_pos(obj, 183, 76);
                     lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
                     add_style_label_blue(obj);
                     lv_label_set_text_static(obj, "eCO₂");
@@ -844,7 +836,7 @@ void create_screen_main() {
                     // family_room_eco2_1
                     lv_obj_t *obj = lv_label_create(parent_obj);
                     objects.family_room_eco2_1 = obj;
-                    lv_obj_set_pos(obj, 262, 76);
+                    lv_obj_set_pos(obj, 229, 76);
                     lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
                     add_style_label_white(obj);
                     lv_obj_set_style_text_color(obj, lv_color_hex(0xffffff), LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -992,7 +984,7 @@ void create_screen_main() {
                 }
                 {
                     lv_obj_t *obj = lv_label_create(parent_obj);
-                    lv_obj_set_pos(obj, 216, 76);
+                    lv_obj_set_pos(obj, 183, 76);
                     lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
                     add_style_label_blue(obj);
                     lv_label_set_text_static(obj, "eCO₂");
@@ -1001,7 +993,7 @@ void create_screen_main() {
                     // family_room_eco2_2
                     lv_obj_t *obj = lv_label_create(parent_obj);
                     objects.family_room_eco2_2 = obj;
-                    lv_obj_set_pos(obj, 262, 76);
+                    lv_obj_set_pos(obj, 229, 76);
                     lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
                     add_style_label_white(obj);
                     lv_obj_set_style_text_color(obj, lv_color_hex(0xffffff), LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -1091,7 +1083,7 @@ void tick_screen_main() {
     void *flowState = getFlowState(0, 0);
     (void)flowState;
     {
-        const char *new_val = evalTextProperty(flowState, 4, 3, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 3, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.obj3);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.obj3;
@@ -1100,7 +1092,7 @@ void tick_screen_main() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 8, 3, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 7, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.family_room_temperature);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.family_room_temperature;
@@ -1109,7 +1101,7 @@ void tick_screen_main() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 10, 3, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 9, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.family_room_humidity);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.family_room_humidity;
@@ -1118,7 +1110,7 @@ void tick_screen_main() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 12, 3, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 11, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.family_room_eco2);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.family_room_eco2;
@@ -1127,7 +1119,7 @@ void tick_screen_main() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 14, 3, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 13, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.family_room_tvoc);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.family_room_tvoc;
@@ -1136,7 +1128,7 @@ void tick_screen_main() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 16, 3, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 15, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.family_room_air_quality);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.family_room_air_quality;
@@ -1145,7 +1137,7 @@ void tick_screen_main() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 18, 3, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 17, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.family_room_air_flow);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.family_room_air_flow;
@@ -1154,7 +1146,7 @@ void tick_screen_main() {
         }
     }
     {
-        bool new_val = evalBooleanProperty(flowState, 19, 3, "Failed to evaluate Hidden flag");
+        bool new_val = evalBooleanProperty(flowState, 18, 3, "Failed to evaluate Hidden flag");
         bool cur_val = lv_obj_has_flag(objects.obj4, LV_OBJ_FLAG_HIDDEN);
         if (new_val != cur_val) {
             tick_value_change_obj = objects.obj4;
@@ -1167,7 +1159,7 @@ void tick_screen_main() {
         }
     }
     {
-        bool new_val = evalBooleanProperty(flowState, 20, 3, "Failed to evaluate Hidden flag");
+        bool new_val = evalBooleanProperty(flowState, 19, 3, "Failed to evaluate Hidden flag");
         bool cur_val = lv_obj_has_flag(objects.obj5, LV_OBJ_FLAG_HIDDEN);
         if (new_val != cur_val) {
             tick_value_change_obj = objects.obj5;
@@ -1180,7 +1172,7 @@ void tick_screen_main() {
         }
     }
     {
-        bool new_val = evalBooleanProperty(flowState, 21, 3, "Failed to evaluate Hidden flag");
+        bool new_val = evalBooleanProperty(flowState, 20, 3, "Failed to evaluate Hidden flag");
         bool cur_val = lv_obj_has_flag(objects.obj6, LV_OBJ_FLAG_HIDDEN);
         if (new_val != cur_val) {
             tick_value_change_obj = objects.obj6;
@@ -1193,7 +1185,7 @@ void tick_screen_main() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 25, 3, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 24, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.family_room_temperature_1);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.family_room_temperature_1;
@@ -1202,7 +1194,7 @@ void tick_screen_main() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 27, 3, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 26, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.family_room_humidity_1);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.family_room_humidity_1;
@@ -1211,7 +1203,7 @@ void tick_screen_main() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 29, 3, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 28, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.family_room_eco2_1);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.family_room_eco2_1;
@@ -1220,7 +1212,7 @@ void tick_screen_main() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 31, 3, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 30, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.family_room_tvoc_1);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.family_room_tvoc_1;
@@ -1229,7 +1221,7 @@ void tick_screen_main() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 33, 3, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 32, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.family_room_air_quality_1);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.family_room_air_quality_1;
@@ -1238,7 +1230,7 @@ void tick_screen_main() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 35, 3, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 34, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.family_room_air_flow_1);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.family_room_air_flow_1;
@@ -1247,7 +1239,7 @@ void tick_screen_main() {
         }
     }
     {
-        bool new_val = evalBooleanProperty(flowState, 36, 3, "Failed to evaluate Hidden flag");
+        bool new_val = evalBooleanProperty(flowState, 35, 3, "Failed to evaluate Hidden flag");
         bool cur_val = lv_obj_has_flag(objects.obj7, LV_OBJ_FLAG_HIDDEN);
         if (new_val != cur_val) {
             tick_value_change_obj = objects.obj7;
@@ -1260,7 +1252,7 @@ void tick_screen_main() {
         }
     }
     {
-        bool new_val = evalBooleanProperty(flowState, 37, 3, "Failed to evaluate Hidden flag");
+        bool new_val = evalBooleanProperty(flowState, 36, 3, "Failed to evaluate Hidden flag");
         bool cur_val = lv_obj_has_flag(objects.obj8, LV_OBJ_FLAG_HIDDEN);
         if (new_val != cur_val) {
             tick_value_change_obj = objects.obj8;
@@ -1273,7 +1265,7 @@ void tick_screen_main() {
         }
     }
     {
-        bool new_val = evalBooleanProperty(flowState, 38, 3, "Failed to evaluate Hidden flag");
+        bool new_val = evalBooleanProperty(flowState, 37, 3, "Failed to evaluate Hidden flag");
         bool cur_val = lv_obj_has_flag(objects.obj9, LV_OBJ_FLAG_HIDDEN);
         if (new_val != cur_val) {
             tick_value_change_obj = objects.obj9;
@@ -1286,7 +1278,7 @@ void tick_screen_main() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 42, 3, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 41, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.family_room_temperature_2);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.family_room_temperature_2;
@@ -1295,7 +1287,7 @@ void tick_screen_main() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 44, 3, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 43, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.family_room_humidity_2);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.family_room_humidity_2;
@@ -1304,7 +1296,7 @@ void tick_screen_main() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 46, 3, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 45, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.family_room_eco2_2);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.family_room_eco2_2;
@@ -1313,7 +1305,7 @@ void tick_screen_main() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 48, 3, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 47, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.family_room_tvoc_2);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.family_room_tvoc_2;
@@ -1322,7 +1314,7 @@ void tick_screen_main() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 50, 3, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 49, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.family_room_air_quality_2);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.family_room_air_quality_2;
@@ -1331,7 +1323,7 @@ void tick_screen_main() {
         }
     }
     {
-        const char *new_val = evalTextProperty(flowState, 52, 3, "Failed to evaluate Text in Label widget");
+        const char *new_val = evalTextProperty(flowState, 51, 3, "Failed to evaluate Text in Label widget");
         const char *cur_val = lv_label_get_text(objects.family_room_air_flow_2);
         if (strcmp(new_val, cur_val) != 0) {
             tick_value_change_obj = objects.family_room_air_flow_2;
@@ -1340,7 +1332,7 @@ void tick_screen_main() {
         }
     }
     {
-        bool new_val = evalBooleanProperty(flowState, 53, 3, "Failed to evaluate Hidden flag");
+        bool new_val = evalBooleanProperty(flowState, 52, 3, "Failed to evaluate Hidden flag");
         bool cur_val = lv_obj_has_flag(objects.obj10, LV_OBJ_FLAG_HIDDEN);
         if (new_val != cur_val) {
             tick_value_change_obj = objects.obj10;
@@ -1353,7 +1345,7 @@ void tick_screen_main() {
         }
     }
     {
-        bool new_val = evalBooleanProperty(flowState, 54, 3, "Failed to evaluate Hidden flag");
+        bool new_val = evalBooleanProperty(flowState, 53, 3, "Failed to evaluate Hidden flag");
         bool cur_val = lv_obj_has_flag(objects.obj11, LV_OBJ_FLAG_HIDDEN);
         if (new_val != cur_val) {
             tick_value_change_obj = objects.obj11;
@@ -1366,7 +1358,7 @@ void tick_screen_main() {
         }
     }
     {
-        bool new_val = evalBooleanProperty(flowState, 55, 3, "Failed to evaluate Hidden flag");
+        bool new_val = evalBooleanProperty(flowState, 54, 3, "Failed to evaluate Hidden flag");
         bool cur_val = lv_obj_has_flag(objects.obj12, LV_OBJ_FLAG_HIDDEN);
         if (new_val != cur_val) {
             tick_value_change_obj = objects.obj12;
