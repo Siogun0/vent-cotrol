@@ -9,6 +9,17 @@ extern "C" {
 #include "can_node_panel_bus0.h"
 #include "scenarios.h"
 
+struct RoomState
+{
+  bool alive;
+  char aqi[4];
+  char temperature[10];
+  char humidity[10];
+  char tvoc[10];
+  char eco2[10];
+  char flow[10];
+  human_presence presence;
+};
 
 struct Var
 {
@@ -32,6 +43,10 @@ struct Var
   bool idle_is_active;
 
   int32_t scenario_id_active;
+
+  struct RoomState familyroom;
+  struct RoomState master_bedroom;
+  struct RoomState childroom;
 };
 
 extern struct Var var;

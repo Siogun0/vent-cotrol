@@ -1222,7 +1222,7 @@ native_var_t native_vars[] = {
     { NATIVE_VAR_TYPE_INTEGER, get_var_exhaust_fan_speed, set_var_exhaust_fan_speed }, 
     { NATIVE_VAR_TYPE_INTEGER, get_var_supply_fan_speed, set_var_supply_fan_speed }, 
     { NATIVE_VAR_TYPE_INTEGER, get_var_family_room_valve, set_var_family_room_valve }, 
-    { NATIVE_VAR_TYPE_INTEGER, get_var_master_badroom_valve, set_var_master_badroom_valve }, 
+    { NATIVE_VAR_TYPE_INTEGER, get_var_master_bedroom_valve, set_var_master_bedroom_valve }, 
     { NATIVE_VAR_TYPE_INTEGER, get_var_children_room_valve, set_var_children_room_valve }, 
     { NATIVE_VAR_TYPE_INTEGER, get_var_pantry_room_valve, set_var_pantry_room_valve }, 
     { NATIVE_VAR_TYPE_INTEGER, get_var_toilet_exhaust_valve, set_var_toilet_exhaust_valve }, 

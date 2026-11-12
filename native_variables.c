@@ -24,7 +24,7 @@ const char *get_var_family_room_humid_str() {
 void set_var_family_room_humid_str(const char *value) {}
 
 const char *get_var_family_room_tvoc_str() {
-    return "12345";
+    return "12345 ppm";
 }
 
 void set_var_family_room_tvoc_str(const char *value) {
@@ -33,7 +33,7 @@ void set_var_family_room_tvoc_str(const char *value) {
 }
 
 const char *get_var_family_room_eco2_str() {
-    return "450";
+    return "450 ppm";
 }
 
 void set_var_family_room_eco2_str(const char *value) {
@@ -318,18 +318,18 @@ void set_var_family_room_valve(int32_t value) {
     notifyChageValue();
 }
 
-// int32_t master_badroom_valve;
+// int32_t master_bedroom_valve;
 
-int32_t get_var_master_badroom_valve() {
+int32_t get_var_master_bedroom_valve() {
     return can_out.CTRL_VALVE.VALVE_2_REQ;
 }
 
-void set_var_master_badroom_valve(int32_t value) {
+void set_var_master_bedroom_valve(int32_t value) {
     can_out.CTRL_VALVE.VALVE_2_REQ = constrain(value, 0, 255);
     can_out.tx_now.ctrl_valve = 1;
     if (var.scenario_id_active == MANUAL_CONTROL)
     {
-      scenarios[var.scenario_id_active].master_badroom_valve = can_out.CTRL_VALVE.VALVE_2_REQ;
+      scenarios[var.scenario_id_active].master_bedroom_valve = can_out.CTRL_VALVE.VALVE_2_REQ;
     }
     notifyChageValue();
 }
@@ -451,7 +451,7 @@ void set_var_scenario_id_active(int32_t value) {
   {
     var.scenario_id_active = value;
     can_out.CTRL_VALVE.VALVE_1_REQ = scenarios[var.scenario_id_active].family_room_valve;
-    can_out.CTRL_VALVE.VALVE_2_REQ = scenarios[var.scenario_id_active].master_badroom_valve;
+    can_out.CTRL_VALVE.VALVE_2_REQ = scenarios[var.scenario_id_active].master_bedroom_valve;
     can_out.CTRL_VALVE.VALVE_3_REQ = scenarios[var.scenario_id_active].children_room_valve;
     can_out.CTRL_VALVE.VALVE_4_REQ = scenarios[var.scenario_id_active].pantry_room_valve;
     can_out.CTRL_VALVE.VALVE_5_REQ = scenarios[var.scenario_id_active].toilet_exhaust_valve;

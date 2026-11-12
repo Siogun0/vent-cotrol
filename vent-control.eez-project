@@ -202,7 +202,7 @@
       },
       {
         "objID": "f43339df-2856-4c2a-84fd-00de2f1d673a",
-        "name": "master_badroom_valve",
+        "name": "master_bedroom_valve",
         "type": "integer",
         "defaultValue": "0",
         "persistent": false,
@@ -4879,7 +4879,7 @@
                   "max": 100,
                   "maxType": "literal",
                   "mode": "NORMAL",
-                  "value": "master_badroom_valve",
+                  "value": "master_bedroom_valve",
                   "valueType": "expression",
                   "previewValue": 25,
                   "valueLeft": 0,

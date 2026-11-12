@@ -51,7 +51,7 @@ String generateTuyaJson() {
     dev2["devId"] = "dev_valves_zone1";
     JsonObject dps2 = dev2.createNestedObject("dps");
     dps2["101"] = get_var_family_room_valve();
-    dps2["102"] = get_var_master_badroom_valve();
+    dps2["102"] = get_var_master_bedroom_valve();
     dps2["103"] = get_var_children_room_valve();
     dps2["104"] = get_var_pantry_room_valve();
 
@@ -132,7 +132,7 @@ bool parseTuyaCommand(const String& jsonInput) {
             updateSuccess = true;
         }
         if (dps.containsKey("102")) {
-            set_var_master_badroom_valve(dps["102"].as<int>());
+            set_var_master_bedroom_valve(dps["102"].as<int>());
             // Serial.println(F("Обновлено: Клапан Спальня -> "));
             updateSuccess = true;
         }

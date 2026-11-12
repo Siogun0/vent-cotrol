@@ -10,7 +10,7 @@ typedef struct
   uint32_t supply_fan_speed;
   uint32_t exhaust_fan_speed;
   uint32_t family_room_valve;
-  uint32_t master_badroom_valve;
+  uint32_t master_bedroom_valve;
   uint32_t children_room_valve;
   uint32_t pantry_room_valve;
   uint32_t toilet_exhaust_valve;

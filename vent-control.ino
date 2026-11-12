@@ -33,11 +33,11 @@ extern "C" {
 
 //===== TODO list =====================
 // [ ] XCP нестабильно работает
-// [ ] Графика основного экрана
+// [x] Графика основного экрана
 // [w] Опрос датчиков комнат
 // [x] Вывод данный о /heap
 // [ ] Плавное затухание подсветки
-// [ ] Переменные в общую структуру + native_variables.c
+// [x] Переменные в общую структуру + native_variables.c
 // {x} Порча heap в touchScreen / new i2c driver / new Esp Panel
 //=====================================
 
@@ -354,7 +354,7 @@ void loadLastState(void)
   var.scenario_id_active         = prefs.getInt("scenario_id", 1);
 
   scenarios[MANUAL_CONTROL].family_room_valve       = prefs.getUChar("valve_1_mn", scenarios[MANUAL_CONTROL].family_room_valve);
-  scenarios[MANUAL_CONTROL].master_badroom_valve    = prefs.getUChar("valve_2_mn", scenarios[MANUAL_CONTROL].master_badroom_valve);
+  scenarios[MANUAL_CONTROL].master_bedroom_valve    = prefs.getUChar("valve_2_mn", scenarios[MANUAL_CONTROL].master_bedroom_valve);
   scenarios[MANUAL_CONTROL].children_room_valve     = prefs.getUChar("valve_3_mn", scenarios[MANUAL_CONTROL].children_room_valve);
   scenarios[MANUAL_CONTROL].pantry_room_valve       = prefs.getUChar("valve_4_mn", scenarios[MANUAL_CONTROL].pantry_room_valve);
   scenarios[MANUAL_CONTROL].toilet_exhaust_valve    = prefs.getUChar("valve_5_mn", scenarios[MANUAL_CONTROL].toilet_exhaust_valve);
@@ -388,7 +388,7 @@ void saveCurrentStatePoll(void)
     prefs.putInt("scenario_id", var.scenario_id_active);
 
     prefs.putUChar("valve_1_mn", scenarios[MANUAL_CONTROL].family_room_valve);
-    prefs.putUChar("valve_2_mn", scenarios[MANUAL_CONTROL].master_badroom_valve);
+    prefs.putUChar("valve_2_mn", scenarios[MANUAL_CONTROL].master_bedroom_valve);
     prefs.putUChar("valve_3_mn", scenarios[MANUAL_CONTROL].children_room_valve);
     prefs.putUChar("valve_4_mn", scenarios[MANUAL_CONTROL].pantry_room_valve);
     prefs.putUChar("valve_5_mn", scenarios[MANUAL_CONTROL].toilet_exhaust_valve);
