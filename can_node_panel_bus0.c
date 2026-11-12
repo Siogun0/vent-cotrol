@@ -12,6 +12,10 @@ static uint32_t multiplexor __attribute__ ((unused));
 static volatile uint32_t msg_cntr_fan_status;
 static volatile uint32_t msg_cntr_valve_status;
 static volatile uint32_t msg_cntr_power_status;
+static volatile uint32_t msg_cntr_master_bedroom_a;
+static volatile uint32_t msg_cntr_master_bedroom_b;
+static volatile uint32_t msg_cntr_childroom_a;
+static volatile uint32_t msg_cntr_childroom_b;
 static volatile uint32_t msg_cntr_ctrl_fan;
 static volatile uint32_t msg_cntr_ctrl_valve;
 
@@ -74,10 +78,18 @@ uint8_t can_node_panel_bus0_init(uint32_t mb_shift, uint32_t rx_id_shift, uint32
     platform_can_init_rx_mb(0, MBN_RX_FAN_STATUS + __mb_shift__, 0x100 + __rx_id_shift__, 8);
     platform_can_init_rx_mb(0, MBN_RX_VALVE_STATUS + __mb_shift__, 0x110 + __rx_id_shift__, 8);
     platform_can_init_rx_mb(0, MBN_RX_POWER_STATUS + __mb_shift__, 0x200 + __rx_id_shift__, 8);
+    platform_can_init_rx_mb(0, MBN_RX_MASTER_BEDROOM_A + __mb_shift__, 0x1 + __rx_id_shift__, 8);
+    platform_can_init_rx_mb(0, MBN_RX_MASTER_BEDROOM_B + __mb_shift__, 0x2 + __rx_id_shift__, 8);
+    platform_can_init_rx_mb(0, MBN_RX_CHILDROOM_A + __mb_shift__, 0x3 + __rx_id_shift__, 8);
+    platform_can_init_rx_mb(0, MBN_RX_CHILDROOM_B + __mb_shift__, 0x4 + __rx_id_shift__, 8);
     
     msg_cntr_fan_status = 2 * ALIVE_THRESHOLD;
     msg_cntr_valve_status = 2 * ALIVE_THRESHOLD;
     msg_cntr_power_status = 2 * ALIVE_THRESHOLD;
+    msg_cntr_master_bedroom_a = 2 * ALIVE_THRESHOLD;
+    msg_cntr_master_bedroom_b = 2 * ALIVE_THRESHOLD;
+    msg_cntr_childroom_a = 2 * ALIVE_THRESHOLD;
+    msg_cntr_childroom_b = 2 * ALIVE_THRESHOLD;
     
     msg_cntr_ctrl_fan = 0;
     msg_cntr_ctrl_valve = 0;
@@ -139,6 +151,78 @@ void can_node_panel_bus0_rx(volatile t_can_node_panel_bus0_input *inp)
     }
     inp->alive.power_status = msg_cntr_power_status >= ALIVE_THRESHOLD * MSG_CYCLE_POWER_STATUS ? 0 : 1;
     
+    //MASTER_BEDROOM_A
+    if(platform_can_is_message_arrived(0, MBN_RX_MASTER_BEDROOM_A + __mb_shift__))
+    {
+        msg_cntr_master_bedroom_a = 0;
+        
+        msg = platform_can_get_mb_data(0, MBN_RX_MASTER_BEDROOM_A + __mb_shift__);
+        
+        inp->MASTER_BEDROOM_A.PRESENCE = ((uint8_t)GetBits(msg, 0, 1));
+        inp->MASTER_BEDROOM_A.MOVING = ((uint8_t)GetBits(msg, 1, 1));
+        inp->MASTER_BEDROOM_A.STATIC = ((uint8_t)GetBits(msg, 2, 1));
+        inp->MASTER_BEDROOM_A.PRESENCE_LONG = ((uint8_t)GetBits(msg, 4, 1));
+        inp->MASTER_BEDROOM_A.MOVING_LONG = ((uint8_t)GetBits(msg, 5, 1));
+        inp->MASTER_BEDROOM_A.STATIC_LONG = ((uint8_t)GetBits(msg, 6, 1));
+        inp->MASTER_BEDROOM_A.LIGHT_LEVEL = ((uint8_t)GetBits(msg, 8, 8));
+        inp->MASTER_BEDROOM_A.TEMPERATURE = ((uint32_t)GetBits(msg, 16, 20));
+        inp->MASTER_BEDROOM_A.HUMIDITY = ((uint32_t)GetBits(msg, 36, 20));
+        
+        can_node_master_bedroom_a_cb(0x1 + __rx_id_shift__, msg, 8);
+    }
+    inp->alive.master_bedroom_a = msg_cntr_master_bedroom_a >= ALIVE_THRESHOLD * MSG_CYCLE_MASTER_BEDROOM_A ? 0 : 1;
+    
+    //MASTER_BEDROOM_B
+    if(platform_can_is_message_arrived(0, MBN_RX_MASTER_BEDROOM_B + __mb_shift__))
+    {
+        msg_cntr_master_bedroom_b = 0;
+        
+        msg = platform_can_get_mb_data(0, MBN_RX_MASTER_BEDROOM_B + __mb_shift__);
+        
+        inp->MASTER_BEDROOM_B.AQI = ((uint8_t)GetBits(msg, 0, 8));
+        inp->MASTER_BEDROOM_B.TVOC = ((uint16_t)GetBits(msg, 8, 16));
+        inp->MASTER_BEDROOM_B.ECO2 = ((uint16_t)GetBits(msg, 24, 16));
+        
+        can_node_master_bedroom_b_cb(0x2 + __rx_id_shift__, msg, 8);
+    }
+    inp->alive.master_bedroom_b = msg_cntr_master_bedroom_b >= ALIVE_THRESHOLD * MSG_CYCLE_MASTER_BEDROOM_B ? 0 : 1;
+    
+    //CHILDROOM_A
+    if(platform_can_is_message_arrived(0, MBN_RX_CHILDROOM_A + __mb_shift__))
+    {
+        msg_cntr_childroom_a = 0;
+        
+        msg = platform_can_get_mb_data(0, MBN_RX_CHILDROOM_A + __mb_shift__);
+        
+        inp->CHILDROOM_A.PRESENCE = ((uint8_t)GetBits(msg, 0, 1));
+        inp->CHILDROOM_A.MOVING = ((uint8_t)GetBits(msg, 1, 1));
+        inp->CHILDROOM_A.STATIC = ((uint8_t)GetBits(msg, 2, 1));
+        inp->CHILDROOM_A.PRESENCE_LONG = ((uint8_t)GetBits(msg, 4, 1));
+        inp->CHILDROOM_A.MOVING_LONG = ((uint8_t)GetBits(msg, 5, 1));
+        inp->CHILDROOM_A.STATIC_LONG = ((uint8_t)GetBits(msg, 6, 1));
+        inp->CHILDROOM_A.LIGHT_LEVEL = ((uint8_t)GetBits(msg, 8, 8));
+        inp->CHILDROOM_A.TEMPERATURE = ((uint32_t)GetBits(msg, 16, 20));
+        inp->CHILDROOM_A.HUMIDITY = ((uint32_t)GetBits(msg, 36, 20));
+        
+        can_node_childroom_a_cb(0x3 + __rx_id_shift__, msg, 8);
+    }
+    inp->alive.childroom_a = msg_cntr_childroom_a >= ALIVE_THRESHOLD * MSG_CYCLE_CHILDROOM_A ? 0 : 1;
+    
+    //CHILDROOM_B
+    if(platform_can_is_message_arrived(0, MBN_RX_CHILDROOM_B + __mb_shift__))
+    {
+        msg_cntr_childroom_b = 0;
+        
+        msg = platform_can_get_mb_data(0, MBN_RX_CHILDROOM_B + __mb_shift__);
+        
+        inp->CHILDROOM_B.AQI = ((uint8_t)GetBits(msg, 0, 8));
+        inp->CHILDROOM_B.TVOC = ((uint16_t)GetBits(msg, 8, 16));
+        inp->CHILDROOM_B.ECO2 = ((uint16_t)GetBits(msg, 24, 16));
+        
+        can_node_childroom_b_cb(0x4 + __rx_id_shift__, msg, 8);
+    }
+    inp->alive.childroom_b = msg_cntr_childroom_b >= ALIVE_THRESHOLD * MSG_CYCLE_CHILDROOM_B ? 0 : 1;
+    
 }
 
 //====== Transmit functions ======
@@ -194,6 +278,10 @@ void can_node_panel_bus0_update_timers(uint32_t time_delta_us)
     msg_cntr_fan_status += msg_cntr_fan_status >= ALIVE_THRESHOLD * MSG_CYCLE_FAN_STATUS ? 0 : time_delta_us;
     msg_cntr_valve_status += msg_cntr_valve_status >= ALIVE_THRESHOLD * MSG_CYCLE_VALVE_STATUS ? 0 : time_delta_us;
     msg_cntr_power_status += msg_cntr_power_status >= ALIVE_THRESHOLD * MSG_CYCLE_POWER_STATUS ? 0 : time_delta_us;
+    msg_cntr_master_bedroom_a += msg_cntr_master_bedroom_a >= ALIVE_THRESHOLD * MSG_CYCLE_MASTER_BEDROOM_A ? 0 : time_delta_us;
+    msg_cntr_master_bedroom_b += msg_cntr_master_bedroom_b >= ALIVE_THRESHOLD * MSG_CYCLE_MASTER_BEDROOM_B ? 0 : time_delta_us;
+    msg_cntr_childroom_a += msg_cntr_childroom_a >= ALIVE_THRESHOLD * MSG_CYCLE_CHILDROOM_A ? 0 : time_delta_us;
+    msg_cntr_childroom_b += msg_cntr_childroom_b >= ALIVE_THRESHOLD * MSG_CYCLE_CHILDROOM_B ? 0 : time_delta_us;
     msg_cntr_ctrl_fan += time_delta_us;
     msg_cntr_ctrl_valve += time_delta_us;
 }
@@ -216,5 +304,9 @@ __attribute__((weak)) void can_node_ctrl_valve_checksum_cb(uint32_t id, uint64_t
 __attribute__((weak)) void can_node_fan_status_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
 __attribute__((weak)) void can_node_valve_status_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
 __attribute__((weak)) void can_node_power_status_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
+__attribute__((weak)) void can_node_master_bedroom_a_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
+__attribute__((weak)) void can_node_master_bedroom_b_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
+__attribute__((weak)) void can_node_childroom_a_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
+__attribute__((weak)) void can_node_childroom_b_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
 
 

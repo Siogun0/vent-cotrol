@@ -74,6 +74,10 @@ typedef struct
     uint8_t fan_status;
     uint8_t valve_status;
     uint8_t power_status;
+    uint8_t master_bedroom_a;
+    uint8_t master_bedroom_b;
+    uint8_t childroom_a;
+    uint8_t childroom_b;
 } t_can_node_panel_bus0_input_alive;
 
 typedef struct
@@ -100,6 +104,42 @@ typedef struct
         float I_12V;
         float P_12V;
     } POWER_STATUS;
+    struct
+    {
+        uint8_t PRESENCE;
+        uint8_t MOVING;
+        uint8_t STATIC;
+        uint8_t PRESENCE_LONG;
+        uint8_t MOVING_LONG;
+        uint8_t STATIC_LONG;
+        uint8_t LIGHT_LEVEL;
+        uint32_t TEMPERATURE;
+        uint32_t HUMIDITY;
+    } MASTER_BEDROOM_A;
+    struct
+    {
+        uint8_t AQI;
+        uint16_t TVOC;
+        uint16_t ECO2;
+    } MASTER_BEDROOM_B;
+    struct
+    {
+        uint8_t PRESENCE;
+        uint8_t MOVING;
+        uint8_t STATIC;
+        uint8_t PRESENCE_LONG;
+        uint8_t MOVING_LONG;
+        uint8_t STATIC_LONG;
+        uint8_t LIGHT_LEVEL;
+        uint32_t TEMPERATURE;
+        uint32_t HUMIDITY;
+    } CHILDROOM_A;
+    struct
+    {
+        uint8_t AQI;
+        uint16_t TVOC;
+        uint16_t ECO2;
+    } CHILDROOM_B;
     t_can_node_panel_bus0_input_alive alive;
 } t_can_node_panel_bus0_input;
 
@@ -135,10 +175,14 @@ typedef struct
 #define MBN_RX_FAN_STATUS 2
 #define MBN_RX_VALVE_STATUS 3
 #define MBN_RX_POWER_STATUS 4
+#define MBN_RX_MASTER_BEDROOM_A 5
+#define MBN_RX_MASTER_BEDROOM_B 6
+#define MBN_RX_CHILDROOM_A 7
+#define MBN_RX_CHILDROOM_B 8
 
 #define MBN_FIRST_BUS_0 0
-#define MBN_TOTAL_BUS_0 5
-#define MBN_NEXT_FREE_BUS_0 5
+#define MBN_TOTAL_BUS_0 9
+#define MBN_NEXT_FREE_BUS_0 9
 
 #ifndef CAN_EID_FLG
 #define CAN_EID_FLG 0x80000000UL
@@ -154,6 +198,10 @@ typedef void (*t_mailbox_callback)(uint32_t id, uint64_t msg, uint32_t dlc);
 #define MSG_CYCLE_FAN_STATUS 100000
 #define MSG_CYCLE_VALVE_STATUS 100000
 #define MSG_CYCLE_POWER_STATUS 100000
+#define MSG_CYCLE_MASTER_BEDROOM_A 100000
+#define MSG_CYCLE_MASTER_BEDROOM_B 100000
+#define MSG_CYCLE_CHILDROOM_A 100000
+#define MSG_CYCLE_CHILDROOM_B 100000
 
 //====== API functions ======
 void can_node_panel_bus0_tx(volatile t_can_node_panel_bus0_output *out);
@@ -178,6 +226,10 @@ void can_node_ctrl_valve_checksum_cb(uint32_t id, uint64_t msg, uint32_t dlc);
 void can_node_fan_status_cb(uint32_t id, uint64_t msg, uint32_t dlc);
 void can_node_valve_status_cb(uint32_t id, uint64_t msg, uint32_t dlc);
 void can_node_power_status_cb(uint32_t id, uint64_t msg, uint32_t dlc);
+void can_node_master_bedroom_a_cb(uint32_t id, uint64_t msg, uint32_t dlc);
+void can_node_master_bedroom_b_cb(uint32_t id, uint64_t msg, uint32_t dlc);
+void can_node_childroom_a_cb(uint32_t id, uint64_t msg, uint32_t dlc);
+void can_node_childroom_b_cb(uint32_t id, uint64_t msg, uint32_t dlc);
 
 
 #endif
