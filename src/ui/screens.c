@@ -797,7 +797,7 @@ void create_screen_main() {
                     add_style_label_grey(obj);
                     lv_obj_set_style_text_font(obj, &ui_font_roboto_condensed_semi_bold_20, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_text_color(obj, lv_color_hex(0xa2a2a2), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "Гостинная");
+                    lv_label_set_text_static(obj, "Спальня");
                 }
                 {
                     lv_obj_t *obj = lv_image_create(parent_obj);
@@ -954,7 +954,7 @@ void create_screen_main() {
                     add_style_label_grey(obj);
                     lv_obj_set_style_text_font(obj, &ui_font_roboto_condensed_semi_bold_20, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_text_color(obj, lv_color_hex(0xa2a2a2), LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "Гостинная");
+                    lv_label_set_text_static(obj, "Детская");
                 }
                 {
                     lv_obj_t *obj = lv_image_create(parent_obj);
@@ -2181,7 +2181,7 @@ void create_screen_scenarios() {
         {
             lv_obj_t *obj = lv_obj_create(parent_obj);
             objects.obj27 = obj;
-            lv_obj_set_pos(obj, 0, 40);
+            lv_obj_set_pos(obj, 0, 35);
             lv_obj_set_size(obj, 480, 440);
             lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -2197,8 +2197,8 @@ void create_screen_scenarios() {
                     // scenario_button_1
                     lv_obj_t *obj = lv_button_create(parent_obj);
                     objects.scenario_button_1 = obj;
-                    lv_obj_set_pos(obj, 50, 10);
-                    lv_obj_set_size(obj, 380, 50);
+                    lv_obj_set_pos(obj, 50, 0);
+                    lv_obj_set_size(obj, 380, 40);
                     lv_obj_add_event_cb(obj, event_handler_cb_scenarios_scenario_button_1, LV_EVENT_ALL, flowState);
                     lv_obj_set_style_text_font(obj, &ui_font_roboto_condensed_semi_bold_20, LV_PART_MAIN | LV_STATE_DEFAULT);
                     {
@@ -2217,8 +2217,8 @@ void create_screen_scenarios() {
                 {
                     lv_obj_t *obj = lv_button_create(parent_obj);
                     objects.obj28 = obj;
-                    lv_obj_set_pos(obj, 50, 70);
-                    lv_obj_set_size(obj, 380, 50);
+                    lv_obj_set_pos(obj, 50, 50);
+                    lv_obj_set_size(obj, 380, 40);
                     lv_obj_add_event_cb(obj, event_handler_cb_scenarios_obj28, LV_EVENT_ALL, flowState);
                     lv_obj_set_style_text_font(obj, &ui_font_roboto_condensed_semi_bold_20, LV_PART_MAIN | LV_STATE_DEFAULT);
                     {
@@ -2236,8 +2236,8 @@ void create_screen_scenarios() {
                 {
                     lv_obj_t *obj = lv_button_create(parent_obj);
                     objects.obj29 = obj;
-                    lv_obj_set_pos(obj, 50, 130);
-                    lv_obj_set_size(obj, 380, 50);
+                    lv_obj_set_pos(obj, 50, 100);
+                    lv_obj_set_size(obj, 380, 40);
                     lv_obj_add_event_cb(obj, event_handler_cb_scenarios_obj29, LV_EVENT_ALL, flowState);
                     lv_obj_set_style_text_font(obj, &ui_font_roboto_condensed_semi_bold_20, LV_PART_MAIN | LV_STATE_DEFAULT);
                     {
@@ -2255,8 +2255,8 @@ void create_screen_scenarios() {
                 {
                     lv_obj_t *obj = lv_button_create(parent_obj);
                     objects.obj30 = obj;
-                    lv_obj_set_pos(obj, 50, 190);
-                    lv_obj_set_size(obj, 380, 50);
+                    lv_obj_set_pos(obj, 50, 150);
+                    lv_obj_set_size(obj, 380, 40);
                     lv_obj_add_event_cb(obj, event_handler_cb_scenarios_obj30, LV_EVENT_ALL, flowState);
                     lv_obj_set_style_text_font(obj, &ui_font_roboto_condensed_semi_bold_20, LV_PART_MAIN | LV_STATE_DEFAULT);
                     {
@@ -2274,8 +2274,8 @@ void create_screen_scenarios() {
                 {
                     lv_obj_t *obj = lv_button_create(parent_obj);
                     objects.obj31 = obj;
-                    lv_obj_set_pos(obj, 50, 250);
-                    lv_obj_set_size(obj, 380, 50);
+                    lv_obj_set_pos(obj, 50, 200);
+                    lv_obj_set_size(obj, 380, 40);
                     lv_obj_add_event_cb(obj, event_handler_cb_scenarios_obj31, LV_EVENT_ALL, flowState);
                     lv_obj_set_style_text_font(obj, &ui_font_roboto_condensed_semi_bold_20, LV_PART_MAIN | LV_STATE_DEFAULT);
                     {
@@ -2293,8 +2293,8 @@ void create_screen_scenarios() {
                 {
                     lv_obj_t *obj = lv_button_create(parent_obj);
                     objects.obj32 = obj;
-                    lv_obj_set_pos(obj, 50, 310);
-                    lv_obj_set_size(obj, 380, 50);
+                    lv_obj_set_pos(obj, 50, 250);
+                    lv_obj_set_size(obj, 380, 40);
                     lv_obj_add_event_cb(obj, event_handler_cb_scenarios_obj32, LV_EVENT_ALL, flowState);
                     lv_obj_set_style_text_font(obj, &ui_font_roboto_condensed_semi_bold_20, LV_PART_MAIN | LV_STATE_DEFAULT);
                     {
@@ -2312,8 +2312,8 @@ void create_screen_scenarios() {
                 {
                     lv_obj_t *obj = lv_button_create(parent_obj);
                     objects.obj33 = obj;
-                    lv_obj_set_pos(obj, 50, 370);
-                    lv_obj_set_size(obj, 380, 50);
+                    lv_obj_set_pos(obj, 50, 300);
+                    lv_obj_set_size(obj, 380, 40);
                     lv_obj_add_event_cb(obj, event_handler_cb_scenarios_obj33, LV_EVENT_ALL, flowState);
                     lv_obj_set_style_text_font(obj, &ui_font_roboto_condensed_semi_bold_20, LV_PART_MAIN | LV_STATE_DEFAULT);
                     {
@@ -2331,8 +2331,8 @@ void create_screen_scenarios() {
                 {
                     lv_obj_t *obj = lv_button_create(parent_obj);
                     objects.obj34 = obj;
-                    lv_obj_set_pos(obj, 50, 430);
-                    lv_obj_set_size(obj, 380, 50);
+                    lv_obj_set_pos(obj, 50, 350);
+                    lv_obj_set_size(obj, 380, 40);
                     lv_obj_add_event_cb(obj, event_handler_cb_scenarios_obj34, LV_EVENT_ALL, flowState);
                     lv_obj_set_style_text_font(obj, &ui_font_roboto_condensed_semi_bold_20, LV_PART_MAIN | LV_STATE_DEFAULT);
                     {
@@ -2350,8 +2350,8 @@ void create_screen_scenarios() {
                 {
                     lv_obj_t *obj = lv_button_create(parent_obj);
                     objects.obj35 = obj;
-                    lv_obj_set_pos(obj, 50, 490);
-                    lv_obj_set_size(obj, 380, 50);
+                    lv_obj_set_pos(obj, 50, 400);
+                    lv_obj_set_size(obj, 380, 40);
                     lv_obj_add_event_cb(obj, event_handler_cb_scenarios_obj35, LV_EVENT_ALL, flowState);
                     lv_obj_set_style_text_font(obj, &ui_font_roboto_condensed_semi_bold_20, LV_PART_MAIN | LV_STATE_DEFAULT);
                     {
