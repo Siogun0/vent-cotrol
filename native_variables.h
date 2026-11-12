@@ -1,8 +1,14 @@
 #ifndef NATIVE_VARIABLES_H
 #define NATIVE_VARIABLES_H
 
-#include <stdint.h>
+#include <Arduino.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "src/ui/vars.h"
+#include "can_node_panel_bus0.h"
+#include "scenarios.h"
+
 
 struct Var
 {
@@ -29,9 +35,12 @@ struct Var
 };
 
 extern struct Var var;
-// extern volatile t_can_node_panel_bus0_input can_in;
-// extern volatile t_can_node_panel_bus0_output can_out;
+extern volatile t_can_node_panel_bus0_input can_in;
+extern volatile t_can_node_panel_bus0_output can_out;
 
+extern uint32_t lastChangingValue;
+void notifyChageValue(void);
+void set_brightness(int value);
 
 const char *get_var_family_room_aqi_str();
 void set_var_family_room_aqi_str(const char *value);
@@ -75,4 +84,8 @@ human_presence get_var_master_bedroom_moving();
 void set_var_master_bedroom_moving(human_presence value);
 human_presence get_var_childroom_moving();
 void set_var_childroom_moving(human_presence value);
+
+#ifdef __cplusplus
+}
+#endif
 #endif //NATIVE_VARIABLES_H

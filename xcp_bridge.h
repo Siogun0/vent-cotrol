@@ -5,7 +5,9 @@
 #include <IPAddress.h>
 #include <AsyncUDP.h>
 #include <AsyncTCP.h>
+extern "C" {
 #include "can_platform.h"
+}
 
 enum Xcp_connect_type
 {
