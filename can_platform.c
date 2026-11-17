@@ -68,10 +68,17 @@ void platform_can_rx_task(void* user_ctx)
 void platform_can_init(uint32_t bus_id, uint32_t bus_speed, uint32_t rx_pin, uint32_t tx_pin)
 {
 	twai_onchip_node_config_t node_config = {
-    .io_cfg.tx = tx_pin,	//TODO bus_id
-    .io_cfg.rx = rx_pin,
-    .bit_timing.bitrate = bus_speed,
-    .tx_queue_depth = VIRT_MBX_MAX,        // Transmit queue depth set
+    .io_cfg = {
+        .tx = (gpio_num_t)tx_pin,
+        .rx = (gpio_num_t)rx_pin,
+        .quanta_clk_out = GPIO_NUM_NC,
+        .bus_off_indicator = GPIO_NUM_NC,
+    },
+    .bit_timing = {
+        .bitrate = bus_speed,
+    },
+    .tx_queue_depth = VIRT_MBX_MAX,
+    .intr_priority = 0,
 	};
 
 	ESP_ERROR_CHECK(twai_new_node_onchip(&node_config, &node_hdl[bus_id]));
@@ -90,7 +97,7 @@ void platform_can_init(uint32_t bus_id, uint32_t bus_speed, uint32_t rx_pin, uin
 	// Создаем задачу FreeRTOS
   xTaskCreatePinnedToCore(
     platform_can_rx_task, // Функция, которая будет выполняться
-    "СAN_Task",           // Имя задачи (для отладки)
+    "CAN_Task",           // Имя задачи (для отладки)
     4096,                 // Размер стека в байтах
     (void*)bus_id,        // Параметры задачи
     1,                    // Приоритет задачи (1 - низкий, вполне достаточно)
