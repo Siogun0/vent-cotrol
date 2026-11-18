@@ -122,6 +122,12 @@ human_presence get_var_master_bedroom_moving();
 void set_var_master_bedroom_moving(human_presence value);
 human_presence get_var_childroom_moving();
 void set_var_childroom_moving(human_presence value);
+int32_t get_var_family_room_light();
+void set_var_family_room_light(int32_t value);
+int32_t get_var_master_bedroom_light();
+void set_var_master_bedroom_light(int32_t value);
+int32_t get_var_childroom_light();
+void set_var_childroom_light(int32_t value);
 
 #ifdef __cplusplus
 }

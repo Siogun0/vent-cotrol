@@ -1,6 +1,6 @@
 #include "images.h"
 
-const ext_img_desc_t images[9] = {
+const ext_img_desc_t images[10] = {
     { "Background", &img_background },
     { "presence", &img_presence },
     { "moving", &img_moving },
@@ -10,4 +10,5 @@ const ext_img_desc_t images[9] = {
     { "leaf", &img_leaf },
     { "menu", &img_menu },
     { "detection", &img_detection },
+    { "light", &img_light },
 };

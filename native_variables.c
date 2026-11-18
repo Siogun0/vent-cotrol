@@ -200,6 +200,32 @@ void set_var_childroom_moving(human_presence value) {
     // childroom_moving = value;
 }
 
+int32_t get_var_family_room_light() {
+    return var.familyroom_data.light_level;
+}
+
+void set_var_family_room_light(int32_t value) {
+    // family_room_light = value;
+}
+
+int32_t get_var_master_bedroom_light() {
+    return var.master_bedroom_data.light_level;
+}
+
+void set_var_master_bedroom_light(int32_t value) {
+    // master_bedroom_light = value;
+}
+
+int32_t get_var_childroom_light() {
+    return var.childroom_data.light_level;
+}
+
+void set_var_childroom_light(int32_t value) {
+    // childroom_light = value;
+}
+
+
+
 status_color get_var_can_status() {
     return var.can_status;
 }
