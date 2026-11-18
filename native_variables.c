@@ -14,7 +14,7 @@ void prepare_room_data(roomStateOut_t* out, const roomStateIn_t* in)
         snprintf(out->aqi, sizeof(out->aqi), "%d", in->aqi);
         snprintf(out->temperature, sizeof(out->temperature), "%.1f °C", in->temperature);
         snprintf(out->humidity, sizeof(out->humidity), "%.0f %%", in->humidity);
-        snprintf(out->tvoc, sizeof(out->tvoc), "%d ppm", in->tvoc);
+        snprintf(out->tvoc, sizeof(out->tvoc), "%d ppb", in->tvoc);
         snprintf(out->eco2, sizeof(out->eco2), "%d ppm", in->eco2);
         snprintf(out->flow, sizeof(out->flow), "%.1f м³/ч", in->flow);
         if (in->moving_flag) out->presence = human_presence_MOVING;

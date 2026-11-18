@@ -21,6 +21,7 @@ struct RoomStateIn
   bool presence_flag;
   bool static_flag;
   bool moving_flag;
+  uint8_t light_level;
 };
 
 struct RoomStateOut
