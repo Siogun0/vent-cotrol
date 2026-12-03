@@ -76,12 +76,17 @@ uint8_t disp_draw_buf[DISP_DRAW_BUF_SIZE] = {};
 
 
 // Функция отрисовки фрейма
-void my_disp_flush(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map) {
-    const int offsetx1 = area->x1;
-    const int offsetx2 = area->x2;
-    const int offsety1 = area->y1;
-    const int offsety2 = area->y2;
-  lcd->drawBitmap(offsetx1, offsety1, offsetx2 - offsetx1 + 1, offsety2 - offsety1 + 1, (const uint8_t *)px_map);
+void my_disp_flush(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map)
+{
+  uint32_t w = area->x2 - area->x1 + 1;
+  uint32_t h = area->y2 - area->y1 + 1;
+  lcd->drawBitmap(
+        area->x1,
+        area->y1,
+        w,
+        h,
+        px_map
+  );
 
   lv_display_flush_ready(disp);
 }
