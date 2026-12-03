@@ -112,9 +112,10 @@ typedef struct
         uint8_t PRESENCE_LONG;
         uint8_t MOVING_LONG;
         uint8_t STATIC_LONG;
+        uint8_t SLEEPING;
         uint8_t LIGHT_LEVEL;
-        uint32_t TEMPERATURE;
-        uint32_t HUMIDITY;
+        float HUMIDITY;
+        float TEMPERATURE;
     } MASTER_BEDROOM_A;
     struct
     {
@@ -130,9 +131,10 @@ typedef struct
         uint8_t PRESENCE_LONG;
         uint8_t MOVING_LONG;
         uint8_t STATIC_LONG;
+        uint8_t SLEEPING;
         uint8_t LIGHT_LEVEL;
-        uint32_t TEMPERATURE;
-        uint32_t HUMIDITY;
+        float HUMIDITY;
+        float TEMPERATURE;
     } CHILDROOM_A;
     struct
     {
@@ -198,10 +200,10 @@ typedef void (*t_mailbox_callback)(uint32_t id, uint64_t msg, uint32_t dlc);
 #define MSG_CYCLE_FAN_STATUS 100000
 #define MSG_CYCLE_VALVE_STATUS 100000
 #define MSG_CYCLE_POWER_STATUS 100000
-#define MSG_CYCLE_MASTER_BEDROOM_A 100000
-#define MSG_CYCLE_MASTER_BEDROOM_B 100000
-#define MSG_CYCLE_CHILDROOM_A 100000
-#define MSG_CYCLE_CHILDROOM_B 100000
+#define MSG_CYCLE_MASTER_BEDROOM_A 1000000
+#define MSG_CYCLE_MASTER_BEDROOM_B 1000000
+#define MSG_CYCLE_CHILDROOM_A 1000000
+#define MSG_CYCLE_CHILDROOM_B 1000000
 
 //====== API functions ======
 void can_node_panel_bus0_tx(volatile t_can_node_panel_bus0_output *out);

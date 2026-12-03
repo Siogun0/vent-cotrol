@@ -1,4 +1,5 @@
 #include "native_variables.h"
+#include <Arduino.h>
 
 void notifyChageValue(void)
 {
@@ -507,3 +508,28 @@ void set_var_scenario_id_active(int32_t value) {
   }
 }
 
+void can_node_master_bedroom_a_cb(uint32_t id, uint64_t msg, uint32_t dlc)
+{
+  var.master_bedroom_data.alive = true;
+  var.master_bedroom_data.moving_flag = can_in.MASTER_BEDROOM_A.MOVING_LONG;
+  var.master_bedroom_data.static_flag = can_in.MASTER_BEDROOM_A.STATIC_LONG;
+  var.master_bedroom_data.presence_flag = can_in.MASTER_BEDROOM_A.PRESENCE_LONG;
+  var.master_bedroom_data.light_level = can_in.MASTER_BEDROOM_A.LIGHT_LEVEL;
+
+  var.master_bedroom_data.temperature = can_in.MASTER_BEDROOM_A.TEMPERATURE;
+  var.master_bedroom_data.humidity = can_in.MASTER_BEDROOM_A.HUMIDITY;
+
+}
+void can_node_master_bedroom_b_cb(uint32_t id, uint64_t msg, uint32_t dlc)
+{
+  var.master_bedroom_data.alive = true;
+  var.master_bedroom_data.aqi = can_in.MASTER_BEDROOM_B.AQI;
+  var.master_bedroom_data.tvoc = can_in.MASTER_BEDROOM_B.TVOC;
+  var.master_bedroom_data.eco2 = can_in.MASTER_BEDROOM_B.ECO2;
+}
+
+// void can_node_power_status_cb(uint32_t id, uint64_t msg, uint32_t dlc)
+// {Serial.println("Power_Status");}
+
+// void can_node_childroom_a_cb(uint32_t id, uint64_t msg, uint32_t dlc);
+// void can_node_childroom_b_cb(uint32_t id, uint64_t msg, uint32_t dlc);

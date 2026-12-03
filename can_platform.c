@@ -133,7 +133,7 @@ void IRAM_ATTR platform_can_msg_recieve(uint32_t bus_id, const twai_frame_t* twa
 	{
 		if(twai_frame->header.id == virt_mbx[bus_id][mbn].twai_frame.header.id)
 		{
-			memcpy(virt_mbx[bus_id][mbn].buffer, twai_frame->buffer, twai_frame->buffer_len); //TODO queue
+			memcpy(virt_mbx[bus_id][mbn].buffer, twai_frame->buffer, twai_frame->buffer_len); //TODO mutex
 			virt_mbx[bus_id][mbn].arrived = 1;
 			return;
 		}
