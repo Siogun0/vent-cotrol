@@ -101,7 +101,7 @@ void my_touch_read(lv_indev_t *indev, lv_indev_data_t *data)
   touch->readRawData(MY_TOUCH_POINTS_NUMBER, 0, 0);
 #endif //!MY_TOUCH_ENABLE_READ_IN_TASK
 
-  std::vector<TouchPoint> points;
+  static std::vector<TouchPoint> points;
   touch->getPoints(points);
         // for (auto &point : points) {
         //   Serial.printf("Touch point(%d): x %d, y %d, strength %d\n", i++, point.x, point.y, point.strength);

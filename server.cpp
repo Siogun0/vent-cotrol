@@ -181,9 +181,10 @@ String printMemoryReport() {
     // Рассчитываем фрагментацию: чем ближе к 1.0, тем сильнее разбита память
     float fragmentation = (heap_info.total_free_bytes > 0) ? (1.0f - ((float)heap_info.largest_free_block / heap_info.total_free_bytes)) : 0.0f;
 
-    offset += snprintf(buffer + offset, sizeof(buffer) - offset, "===== INTERNAL MEMORY REPORT =====\n");
-    offset += snprintf(buffer + offset, sizeof(buffer) - offset, "Total space     : %d bytes\n", heap_info.total_free_bytes);
-    offset += snprintf(buffer + offset, sizeof(buffer) - offset, "Total allocared : %d bytes\n", heap_info.total_allocated_bytes);
+    offset += snprintf(buffer + offset, sizeof(buffer) - offset, "==== INTERNAL MEMORY REPORT ====\n");
+    offset += snprintf(buffer + offset, sizeof(buffer) - offset, "Heap total      : %d bytes\n", heap_info.total_free_bytes + heap_info.total_allocated_bytes);
+    offset += snprintf(buffer + offset, sizeof(buffer) - offset, "Free            : %d bytes\n", heap_info.total_free_bytes);
+    offset += snprintf(buffer + offset, sizeof(buffer) - offset, "Allocated       : %d bytes\n", heap_info.total_allocated_bytes);
     offset += snprintf(buffer + offset, sizeof(buffer) - offset, "Minimum Ever    : %d bytes\n", heap_info.minimum_free_bytes);
     offset += snprintf(buffer + offset, sizeof(buffer) - offset, "Largest block   : %d bytes\n", heap_info.largest_free_block);
     offset += snprintf(buffer + offset, sizeof(buffer) - offset, "Fragmentation   : %.2f\n", fragmentation);
@@ -194,9 +195,10 @@ String printMemoryReport() {
     if (heap_info.total_free_bytes > 0 || heap_info.total_allocated_bytes > 0) {
       fragmentation = (heap_info.total_free_bytes > 0) ? (1.0f - ((float)heap_info.largest_free_block / heap_info.total_free_bytes)) : 0.0f;
 
-      offset += snprintf(buffer + offset, sizeof(buffer) - offset, "\n====== PSRAM MEMORY REPORT ======\n");
-      offset += snprintf(buffer + offset, sizeof(buffer) - offset, "Total space     : %d bytes\n", heap_info.total_free_bytes);
-      offset += snprintf(buffer + offset, sizeof(buffer) - offset, "Total allocared : %d bytes\n", heap_info.total_allocated_bytes);
+      offset += snprintf(buffer + offset, sizeof(buffer) - offset, "\n===== PSRAM MEMORY REPORT =====\n");
+      offset += snprintf(buffer + offset, sizeof(buffer) - offset, "Heap total      : %d bytes\n", heap_info.total_free_bytes + heap_info.total_allocated_bytes);
+      offset += snprintf(buffer + offset, sizeof(buffer) - offset, "Free            : %d bytes\n", heap_info.total_free_bytes);
+      offset += snprintf(buffer + offset, sizeof(buffer) - offset, "Allocated       : %d bytes\n", heap_info.total_allocated_bytes);
       offset += snprintf(buffer + offset, sizeof(buffer) - offset, "Minimum Ever    : %d bytes\n", heap_info.minimum_free_bytes);
       offset += snprintf(buffer + offset, sizeof(buffer) - offset, "Largest block   : %d bytes\n", heap_info.largest_free_block);
       offset += snprintf(buffer + offset, sizeof(buffer) - offset, "Fragmentation   : %.2f\n", fragmentation);
@@ -207,7 +209,7 @@ String printMemoryReport() {
     }
 
     // offset += snprintf(buffer + offset, sizeof(buffer) - offset, "Current TaskStk : %d words\n", uxTaskGetStackHighWaterMark(NULL));
-    snprintf(buffer + offset, sizeof(buffer) - offset, "\n===============%d==============", offset);
+    snprintf(buffer + offset, sizeof(buffer) - offset, "\n==============%d=============", offset);
 
     return String(buffer);
 }
