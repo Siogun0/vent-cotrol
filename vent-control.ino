@@ -30,6 +30,7 @@ extern "C" {
 #include "scenarios.h"
 #include "server.h"
 #include "sensor_request.h"
+#include "esp_heap_caps.h"
 
 //===== TODO list =====================
 // [ ] XCP нестабильно работает
@@ -39,6 +40,7 @@ extern "C" {
 // [ ] Плавное затухание подсветки
 // [x] Переменные в общую структуру + native_variables.c
 // {x} Порча heap в touchScreen / new i2c driver / new Esp Panel
+// { } Дергание экрана / проблемы с доступом к PSRAM
 //=====================================
 
 #define FORMAT_LITTLEFS_IF_FAILED true
