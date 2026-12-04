@@ -20,7 +20,17 @@ static bool IRAM_ATTR twai_rx_cb(twai_node_handle_t handle, const twai_rx_done_e
     };
     if (twai_node_receive_from_isr(handle, &rx_frame) == ESP_OK)
 		{
-			xQueueSendFromISR(twai_rx_queue[(uint32_t)user_ctx], &rx_frame, &xHigherPriorityTaskWoken);
+			can_item_t item = {0};
+
+      item.id = rx_frame.header.id;
+			item.dlc = rx_frame.buffer_len <= 8 ? rx_frame.buffer_len : 8;
+      memcpy(item.data, recv_buff, item.dlc);
+
+      xQueueSendFromISR(
+            twai_rx_queue[(uint32_t)user_ctx],
+            &item,
+            &xHigherPriorityTaskWoken
+        );
     }
     return xHigherPriorityTaskWoken == pdTRUE;
 }
@@ -51,16 +61,12 @@ static bool IRAM_ATTR twai_state_change_cb(twai_node_handle_t handle, const twai
 void platform_can_rx_task(void* user_ctx)
 {
 	const uint32_t bus_id = (uint32_t)user_ctx;
-	while(1)
+	can_item_t item;
+	while(twai_rx_queue[bus_id])
 	{
-	  uint8_t recv_buff[8];
-    twai_frame_t rx_frame = {
-        .buffer = recv_buff,
-        .buffer_len = sizeof(recv_buff),
-    };
-		if (xQueueReceive(twai_rx_queue[bus_id], &rx_frame, portMAX_DELAY) == pdPASS)
+		if (xQueueReceive(twai_rx_queue[bus_id], &item, portMAX_DELAY) == pdPASS)
 		{
-			platform_can_msg_recieve(bus_id, &rx_frame);
+			platform_can_msg_recieve(bus_id, &item);
 		}
 	}
 }
@@ -77,7 +83,7 @@ void platform_can_init(uint32_t bus_id, uint32_t bus_speed, uint32_t rx_pin, uin
     .bit_timing = {
         .bitrate = bus_speed,
     },
-    .tx_queue_depth = VIRT_MBX_MAX,
+    .tx_queue_depth = QUEUE_LENGH,
     .intr_priority = 0,
 	};
 
@@ -91,7 +97,7 @@ void platform_can_init(uint32_t bus_id, uint32_t bus_speed, uint32_t rx_pin, uin
 	};
 	ESP_ERROR_CHECK(twai_node_register_event_callbacks(node_hdl[bus_id], &user_cbs, (void*)bus_id));
 
-	twai_rx_queue[bus_id] = xQueueCreate( VIRT_MBX_MAX, sizeof(twai_frame_t) );
+	twai_rx_queue[bus_id] = xQueueCreate( QUEUE_LENGH, sizeof(can_item_t) );
 	ESP_ERROR_CHECK(twai_rx_queue[bus_id] ? ESP_OK : ESP_FAIL);
 
 	// Создаем задачу FreeRTOS
@@ -127,13 +133,13 @@ void platform_can_init_tx_mb(uint32_t bus_id, uint32_t mbn, uint32_t id, uint32_
 	virt_mbx[bus_id][mbn].twai_frame.buffer_len = dlc;
 }
 
-void IRAM_ATTR platform_can_msg_recieve(uint32_t bus_id, const twai_frame_t* twai_frame)
+void IRAM_ATTR platform_can_msg_recieve(uint32_t bus_id, const can_item_t* can_frame)
 {
 	for(int mbn = 0; mbn < VIRT_MBX_MAX; ++mbn)
 	{
-		if(twai_frame->header.id == virt_mbx[bus_id][mbn].twai_frame.header.id)
+		if(can_frame->id == virt_mbx[bus_id][mbn].twai_frame.header.id)
 		{
-			memcpy(virt_mbx[bus_id][mbn].buffer, twai_frame->buffer, twai_frame->buffer_len); //TODO mutex
+			memcpy(virt_mbx[bus_id][mbn].buffer, can_frame->data, can_frame->dlc); //TODO mutex
 			virt_mbx[bus_id][mbn].arrived = 1;
 			return;
 		}

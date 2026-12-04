@@ -9,6 +9,7 @@
 
 #define CAN_BUS_MAX     1
 #define VIRT_MBX_MAX    20
+#define QUEUE_LENGH     20
 
 #define CAN0	0
 
@@ -21,7 +22,14 @@ typedef struct
 	twai_frame_t twai_frame;
 } virtual_mailbox_t;
 
-void IRAM_ATTR platform_can_msg_recieve(uint32_t bus_id, const twai_frame_t* twai_message);
+typedef struct
+{
+    uint32_t id;
+    uint8_t dlc;
+    uint8_t data[8];
+} can_item_t;
+
+void IRAM_ATTR platform_can_msg_recieve(uint32_t bus_id, const can_item_t* can_message);
 
 void platform_can_init(uint32_t bus_id, uint32_t bus_speed, uint32_t rx_pin, uint32_t tx_pin);
 
