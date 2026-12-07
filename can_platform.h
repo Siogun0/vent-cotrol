@@ -8,8 +8,8 @@
 #include <esp_twai_onchip.h>
 
 #define CAN_BUS_MAX     1
-#define VIRT_MBX_MAX    20
-#define QUEUE_LENGH     20
+#define VIRT_MBX_MAX    14
+#define QUEUE_LENGH     14
 
 #define CAN0	0
 
