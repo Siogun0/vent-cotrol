@@ -23,8 +23,9 @@ public:
   // Init before first constructor run
   uint32_t NEXT_FREE_MBN = 5;
 
-  XcpBridge(Xcp_connect_type type, uint32_t udp_port, uint32_t tcp_port,  uint32_t device_rx_id, uint32_t device_tx_id, uint32_t daq = 0)
+  XcpBridge(Xcp_connect_type type, uint32_t udp_port, uint32_t tcp_port,  uint32_t device_rx_id, uint32_t device_tx_id, uint32_t daq = 0, uint32_t mbn = 5)
   {
+    NEXT_FREE_MBN = mbn;
     _rx_id = device_rx_id;
     _tx_id = device_tx_id;
     // daq_number = daq;

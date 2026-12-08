@@ -528,8 +528,5 @@ void can_node_master_bedroom_b_cb(uint32_t id, uint64_t msg, uint32_t dlc)
   var.master_bedroom_data.eco2 = can_in.MASTER_BEDROOM_B.ECO2;
 }
 
-// void can_node_power_status_cb(uint32_t id, uint64_t msg, uint32_t dlc)
-// {Serial.println("Power_Status");}
-
 // void can_node_childroom_a_cb(uint32_t id, uint64_t msg, uint32_t dlc);
 // void can_node_childroom_b_cb(uint32_t id, uint64_t msg, uint32_t dlc);

@@ -146,7 +146,7 @@ void setup() {
   tempSensorInit(&var.temperatureSelf, &var.humiditySelf);
 
   // TCP for XCP
-  xcpBridge_vent = new XcpBridge(XCP_UDP_TCP, 18001, 20001, 0x7AE, 0x7AF);
+  xcpBridge_vent = new XcpBridge(XCP_UDP_TCP, 18001, 20001, 0x7AE, 0x7AF, 0, MBN_NEXT_FREE_BUS_0);
   platform_can_init_rx_mb(0, MBN_NEXT_FREE_BUS_0, 0x7AF, 8);
 
   // Инициализация файловой системы
@@ -159,7 +159,7 @@ void setup() {
   Serial.printf("Использовано: %d байт, (%.2f %%)\n", usedBytes, (float)(usedBytes * 100) / (float)totalBytes);
 
   serverRun(LittleFS);
-  sensor_request_init(5000);
+  // sensor_request_init(5000);
 
   // Настройка параметров OTA
   // ArduinoOTA.setPort(3232); // Порт по умолчанию 3232
@@ -214,7 +214,6 @@ void loop() {
   {
     if(platform_can_is_message_arrived(CAN0, xcpBridge_vent->tx_mbn()))
     {
-      Serial.println("mbn 5");
       uint64_t msg = platform_can_get_mb_data(CAN0, xcpBridge_vent->tx_mbn());
       uint8_t data[8];
       data[0] = (msg >> 0) & 0xFF;
