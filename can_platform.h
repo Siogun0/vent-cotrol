@@ -47,6 +47,8 @@ void platform_can_dyn_xmit_array_mb(uint32_t bus_id, uint32_t mbn, uint32_t id, 
 
 uint64_t platform_can_get_mb_data(uint32_t bus_id, uint32_t mbn);
 
+uint8_t platform_can_get_mb_array(uint32_t bus_id, uint32_t mbn, uint8_t* data, uint8_t len);
+
 uint32_t platform_can_get_mb_dlc(uint32_t bus_id, uint32_t mbn);
 
 uint32_t platform_can_is_message_arrived(uint32_t bus_id, uint32_t mbn);

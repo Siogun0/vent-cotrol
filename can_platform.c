@@ -211,6 +211,14 @@ uint64_t platform_can_get_mb_data(uint32_t bus_id, uint32_t mbn)
 	return data;
 }
 
+uint8_t platform_can_get_mb_array(uint32_t bus_id, uint32_t mbn, uint8_t* data, uint8_t len)
+{
+	virt_mbx[bus_id][mbn].arrived = 0;
+	if (len > virt_mbx[bus_id][mbn].twai_frame.header.dlc) len = virt_mbx[bus_id][mbn].twai_frame.header.dlc;
+	memcpy(data, virt_mbx[bus_id][mbn].buffer, len);
+	return len;
+}
+
 uint32_t platform_can_get_mb_dlc(uint32_t bus_id, uint32_t mbn)
 {
 	return virt_mbx[bus_id][mbn].twai_frame.header.dlc;
