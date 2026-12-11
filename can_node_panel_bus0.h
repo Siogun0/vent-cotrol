@@ -149,6 +149,7 @@ typedef struct
 {
     uint32_t ctrl_fan;
     uint32_t ctrl_valve;
+    uint32_t ctrl_sensors;
 } t_can_node_panel_bus0_output_tx_now;
 
 typedef struct
@@ -169,22 +170,28 @@ typedef struct
         uint8_t VALVE_5_REQ;
         uint8_t VALVE_6_REQ;
     } CTRL_VALVE;
+    struct
+    {
+        uint8_t WAKEUP;
+        uint8_t ASLEEP;
+    } CTRL_SENSORS;
     t_can_node_panel_bus0_output_tx_now tx_now;
 } t_can_node_panel_bus0_output;
 
 #define MBN_TX_CTRL_FAN 0
 #define MBN_TX_CTRL_VALVE 1
-#define MBN_RX_FAN_STATUS 2
-#define MBN_RX_VALVE_STATUS 3
-#define MBN_RX_POWER_STATUS 4
-#define MBN_RX_MASTER_BEDROOM_A 5
-#define MBN_RX_MASTER_BEDROOM_B 6
-#define MBN_RX_CHILDROOM_A 7
-#define MBN_RX_CHILDROOM_B 8
+#define MBN_TX_CTRL_SENSORS 2
+#define MBN_RX_FAN_STATUS 3
+#define MBN_RX_VALVE_STATUS 4
+#define MBN_RX_POWER_STATUS 5
+#define MBN_RX_MASTER_BEDROOM_A 6
+#define MBN_RX_MASTER_BEDROOM_B 7
+#define MBN_RX_CHILDROOM_A 8
+#define MBN_RX_CHILDROOM_B 9
 
 #define MBN_FIRST_BUS_0 0
-#define MBN_TOTAL_BUS_0 9
-#define MBN_NEXT_FREE_BUS_0 9
+#define MBN_TOTAL_BUS_0 10
+#define MBN_NEXT_FREE_BUS_0 10
 
 #ifndef CAN_EID_FLG
 #define CAN_EID_FLG 0x80000000UL
@@ -197,6 +204,7 @@ typedef void (*t_mailbox_callback)(uint32_t id, uint64_t msg, uint32_t dlc);
 
 #define MSG_CYCLE_CTRL_FAN 100000
 #define MSG_CYCLE_CTRL_VALVE 100000
+#define MSG_CYCLE_CTRL_SENSORS 1000000
 #define MSG_CYCLE_FAN_STATUS 100000
 #define MSG_CYCLE_VALVE_STATUS 100000
 #define MSG_CYCLE_POWER_STATUS 100000
@@ -221,9 +229,11 @@ uint32_t platform_can_is_message_arrived(uint32_t bus_id, uint32_t mbn);
 //====== Callback functions ======
 void can_node_ctrl_fan_cb(uint32_t id, uint64_t msg, uint32_t dlc);
 void can_node_ctrl_valve_cb(uint32_t id, uint64_t msg, uint32_t dlc);
+void can_node_ctrl_sensors_cb(uint32_t id, uint64_t msg, uint32_t dlc);
 
 void can_node_ctrl_fan_checksum_cb(uint32_t id, uint64_t msg, uint32_t dlc);
 void can_node_ctrl_valve_checksum_cb(uint32_t id, uint64_t msg, uint32_t dlc);
+void can_node_ctrl_sensors_checksum_cb(uint32_t id, uint64_t msg, uint32_t dlc);
 
 void can_node_fan_status_cb(uint32_t id, uint64_t msg, uint32_t dlc);
 void can_node_valve_status_cb(uint32_t id, uint64_t msg, uint32_t dlc);

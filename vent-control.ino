@@ -56,6 +56,7 @@ extern "C" {
 
 volatile t_can_node_panel_bus0_input can_in;
 volatile t_can_node_panel_bus0_output can_out;
+uint32_t lastCanUpdateUs = 0;
 
 const char* ntpServer = "pool.ntp.org";
 const char* timeZone = "MSK-3";
@@ -109,7 +110,8 @@ void setup() {
   // Инициализация CAN
   platform_can_init(CAN0, 500'000, 2, 1);
   can_node_panel_bus0_init(0, 0, 0, &can_out, &can_in);
-  can_timer_init();
+  lastCanUpdateUs = micros();
+
   loadLastState();
   
   // Инициализация экрана
@@ -210,6 +212,12 @@ void loop() {
   lv_timer_handler_run_in_period(10);
   ui_tick();
 
+  // Обновление CAN-таймеров
+  uint32_t nowUs = micros();
+  uint32_t deltaUs = nowUs - lastCanUpdateUs;
+  lastCanUpdateUs = nowUs;
+
+  can_node_panel_bus0_update_timers(deltaUs);
   can_node_panel_bus0_rx(&can_in);
   can_node_panel_bus0_tx(&can_out);
 
@@ -424,21 +432,6 @@ void saveCurrentStatePoll(void)
 }
 
 // === Функции таймеров ===
-void can_timer_init(void)
-{
-  const esp_timer_create_args_t can_timer_args = {
-    .callback = &can_timer_update,  // Указываем нашу функцию
-    .name = "1 ms CAN timer"        // Имя таймера для отладки
-  };
-  esp_timer_handle_t can_timer;
-  esp_timer_create(&can_timer_args, &can_timer);
-  esp_timer_start_periodic(can_timer, 1000);
-}
-
-void can_timer_update(void *arg)
-{
-  can_node_panel_bus0_update_timers(1000);
-}
 
 void screen_timer_init(void)
 {

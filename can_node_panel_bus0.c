@@ -18,6 +18,7 @@ static volatile uint32_t msg_cntr_childroom_a;
 static volatile uint32_t msg_cntr_childroom_b;
 static volatile uint32_t msg_cntr_ctrl_fan;
 static volatile uint32_t msg_cntr_ctrl_valve;
+static volatile uint32_t msg_cntr_ctrl_sensors;
 
 //====== Auxiliary functions ======
 static void can_node_memset(uint8_t *dst, uint32_t len)
@@ -74,6 +75,7 @@ uint8_t can_node_panel_bus0_init(uint32_t mb_shift, uint32_t rx_id_shift, uint32
     
     platform_can_init_tx_mb(0, MBN_TX_CTRL_FAN + __mb_shift__, 0x40 + __tx_id_shift__, 8);
     platform_can_init_tx_mb(0, MBN_TX_CTRL_VALVE + __mb_shift__, 0x41 + __tx_id_shift__, 8);
+    platform_can_init_tx_mb(0, MBN_TX_CTRL_SENSORS + __mb_shift__, 0x42 + __tx_id_shift__, 8);
     
     platform_can_init_rx_mb(0, MBN_RX_FAN_STATUS + __mb_shift__, 0x100 + __rx_id_shift__, 8);
     platform_can_init_rx_mb(0, MBN_RX_VALVE_STATUS + __mb_shift__, 0x110 + __rx_id_shift__, 8);
@@ -83,16 +85,17 @@ uint8_t can_node_panel_bus0_init(uint32_t mb_shift, uint32_t rx_id_shift, uint32
     platform_can_init_rx_mb(0, MBN_RX_CHILDROOM_A + __mb_shift__, 0x303 + __rx_id_shift__, 8);
     platform_can_init_rx_mb(0, MBN_RX_CHILDROOM_B + __mb_shift__, 0x304 + __rx_id_shift__, 8);
     
-    msg_cntr_fan_status = 2 * ALIVE_THRESHOLD;
-    msg_cntr_valve_status = 2 * ALIVE_THRESHOLD;
-    msg_cntr_power_status = 2 * ALIVE_THRESHOLD;
-    msg_cntr_master_bedroom_a = 2 * ALIVE_THRESHOLD;
-    msg_cntr_master_bedroom_b = 2 * ALIVE_THRESHOLD;
-    msg_cntr_childroom_a = 2 * ALIVE_THRESHOLD;
-    msg_cntr_childroom_b = 2 * ALIVE_THRESHOLD;
+    msg_cntr_fan_status = ALIVE_THRESHOLD * MSG_CYCLE_FAN_STATUS;
+    msg_cntr_valve_status = ALIVE_THRESHOLD * MSG_CYCLE_VALVE_STATUS;
+    msg_cntr_power_status = ALIVE_THRESHOLD * MSG_CYCLE_POWER_STATUS;
+    msg_cntr_master_bedroom_a = ALIVE_THRESHOLD * MSG_CYCLE_MASTER_BEDROOM_A;
+    msg_cntr_master_bedroom_b = ALIVE_THRESHOLD * MSG_CYCLE_MASTER_BEDROOM_B;
+    msg_cntr_childroom_a = ALIVE_THRESHOLD * MSG_CYCLE_CHILDROOM_A;
+    msg_cntr_childroom_b = ALIVE_THRESHOLD * MSG_CYCLE_CHILDROOM_B;
     
     msg_cntr_ctrl_fan = 0;
     msg_cntr_ctrl_valve = 0;
+    msg_cntr_ctrl_sensors = 0;
     return(MBN_NEXT_FREE_BUS_0 );    
 }
 
@@ -271,6 +274,22 @@ void can_node_panel_bus0_tx(volatile t_can_node_panel_bus0_output *out)
         
         platform_can_xmit_mb(0, MBN_TX_CTRL_VALVE + __mb_shift__, msg);
     }
+    //CTRL_SENSORS
+    if((msg_cntr_ctrl_sensors >= MSG_CYCLE_CTRL_SENSORS) || (out->tx_now.ctrl_sensors))
+    {
+        msg_cntr_ctrl_sensors = (out->tx_now.ctrl_sensors || msg_cntr_ctrl_sensors >= 2 * MSG_CYCLE_CTRL_SENSORS) ? 0 : msg_cntr_ctrl_sensors - MSG_CYCLE_CTRL_SENSORS;
+        out->tx_now.ctrl_sensors = 0;
+        
+        msg = 0;
+        
+        can_node_ctrl_sensors_cb(0x42 + __tx_id_shift__, msg, 8);
+        
+        //Sinals
+        msg |= SetBits(0, 1, (out->CTRL_SENSORS.WAKEUP));
+        msg |= SetBits(8, 1, (out->CTRL_SENSORS.ASLEEP));
+        
+        platform_can_xmit_mb(0, MBN_TX_CTRL_SENSORS + __mb_shift__, msg);
+    }
 }
 
 //====== Timers functions ======
@@ -286,6 +305,7 @@ void can_node_panel_bus0_update_timers(uint32_t time_delta_us)
     msg_cntr_childroom_b += msg_cntr_childroom_b >= ALIVE_THRESHOLD * MSG_CYCLE_CHILDROOM_B ? 0 : time_delta_us;
     msg_cntr_ctrl_fan += time_delta_us;
     msg_cntr_ctrl_valve += time_delta_us;
+    msg_cntr_ctrl_sensors += time_delta_us;
 }
 
 //====== Weak Planform driver functions declaration ======
@@ -299,15 +319,17 @@ __attribute__((weak)) uint32_t platform_can_is_message_arrived(uint32_t bus_id, 
 //====== Weak Callback functions ======
 __attribute__((weak)) void can_node_ctrl_fan_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
 __attribute__((weak)) void can_node_ctrl_valve_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
+__attribute__((weak)) void can_node_ctrl_sensors_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
 
 __attribute__((weak)) void can_node_ctrl_fan_checksum_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
 __attribute__((weak)) void can_node_ctrl_valve_checksum_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
+__attribute__((weak)) void can_node_ctrl_sensors_checksum_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
 
 __attribute__((weak)) void can_node_fan_status_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
 __attribute__((weak)) void can_node_valve_status_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
 __attribute__((weak)) void can_node_power_status_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
-// __attribute__((weak)) void can_node_master_bedroom_a_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
-// __attribute__((weak)) void can_node_master_bedroom_b_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
+__attribute__((weak)) void can_node_master_bedroom_a_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
+__attribute__((weak)) void can_node_master_bedroom_b_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
 __attribute__((weak)) void can_node_childroom_a_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
 __attribute__((weak)) void can_node_childroom_b_cb(uint32_t id, uint64_t msg, uint32_t dlc) {}
 
