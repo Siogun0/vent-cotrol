@@ -52,8 +52,8 @@ struct Var
   status_color wifi_status;
   status_color bt_status ;
 
-  char wifi_ssid[32];
-  char wifi_password[64];
+  char wifi_ssid[33];
+  char wifi_password[65];
 
   int32_t brightness;
   int32_t brightness_idle;

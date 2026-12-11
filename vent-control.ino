@@ -43,7 +43,7 @@ extern "C" {
 // { } Дергание экрана / проблемы с доступом к PSRAM
 //=====================================
 
-#define FORMAT_LITTLEFS_IF_FAILED true
+#define FORMAT_LITTLEFS_IF_FAILED false //true только при первом запуске
 
 //#define DS18B20_USED
  #define DHT22_USED
@@ -137,8 +137,12 @@ void setup() {
   WiFi.mode(WIFI_STA); 
   wifi_config_t conf;
   esp_err_t res = esp_wifi_get_config(WIFI_IF_STA, &conf);
-  strncpy(var.wifi_ssid, (char*)conf.sta.ssid, sizeof(var.wifi_ssid) / sizeof(char));
-  strncpy(var.wifi_password, (char*)conf.sta.password, sizeof(var.wifi_password) / sizeof(char));
+  if (res == ESP_OK)
+  {
+    snprintf(var.wifi_ssid, sizeof(var.wifi_ssid), "%.*s", (int)sizeof(conf.sta.ssid), (const char*)conf.sta.ssid);
+    snprintf(var.wifi_password, sizeof(var.wifi_password), "%.*s", (int)sizeof(conf.sta.password), (const char*)conf.sta.password);
+  }
+
   WiFi.begin();
 
   configTzTime(timeZone, ntpServer);
@@ -147,18 +151,20 @@ void setup() {
 
   // TCP for XCP
   xcpBridge_vent = new XcpBridge(XCP_UDP_TCP, 18001, 20001, 0x7AE, 0x7AF, 0, MBN_NEXT_FREE_BUS_0);
-  platform_can_init_rx_mb(0, MBN_NEXT_FREE_BUS_0, 0x7AF, 8);
 
   // Инициализация файловой системы
   if(!LittleFS.begin(FORMAT_LITTLEFS_IF_FAILED)){
     Serial.println("Ошибка монтирования LittleFS!");
   }
-  unsigned int totalBytes = LittleFS.totalBytes();
-  unsigned int usedBytes = LittleFS.usedBytes();
-  Serial.printf("Всего места: %d байт (~%.2f МБ)\n", totalBytes, (float)totalBytes / 1024 / 1024);
-  Serial.printf("Использовано: %d байт, (%.2f %%)\n", usedBytes, (float)(usedBytes * 100) / (float)totalBytes);
+  else
+  {
+    unsigned int totalBytes = LittleFS.totalBytes();
+    unsigned int usedBytes = LittleFS.usedBytes();
+    Serial.printf("Всего места: %d байт (~%.2f МБ)\n", totalBytes, (float)totalBytes / 1024 / 1024);
+    if (totalBytes > 0) Serial.printf("Использовано: %d байт, (%.2f %%)\n", usedBytes, (float)(usedBytes * 100.0f) / (float)totalBytes);
 
-  serverRun(LittleFS);
+    serverRun(LittleFS);
+  }
   // sensor_request_init(5000);
 
   // Настройка параметров OTA
@@ -214,17 +220,9 @@ void loop() {
   {
     if(platform_can_is_message_arrived(CAN0, xcpBridge_vent->tx_mbn()))
     {
-      uint64_t msg = platform_can_get_mb_data(CAN0, xcpBridge_vent->tx_mbn());
       uint8_t data[8];
-      data[0] = (msg >> 0) & 0xFF;
-      data[1] = (msg >> 8) & 0xFF;
-      data[2] = (msg >> 16) & 0xFF;
-      data[3] = (msg >> 24) & 0xFF;
-      data[4] = (msg >> 32) & 0xFF;
-      data[5] = (msg >> 40) & 0xFF;
-      data[6] = (msg >> 48) & 0xFF;
-      data[7] = (msg >> 56) & 0xFF;
-      xcpBridge_vent->receiveCanPacket(0x7AF, data, 8);
+      uint8_t len = platform_can_get_mb_array(CAN0, xcpBridge_vent->tx_mbn(), data, sizeof(data));
+      xcpBridge_vent->receiveCanPacket(0x7AF, data, len);
     }
   }
 
@@ -234,11 +232,13 @@ void loop() {
 
 // === ОБРАБОТЧИКИ ДЕЙСТВИЙ ===
 void action_connect_wifi(lv_event_t *e) {
-  WiFi.disconnect(true);
-  while (WiFi.status() == WL_CONNECTED) {
-    delay(100);
-  }
-  WiFi.begin(var.wifi_ssid, var.wifi_password);
+    if (strlen(var.wifi_ssid) == 0) {
+        return;
+    }
+
+    WiFi.disconnect(false);    // Разрываем связь, не выключая радиомодуль
+    WiFi.mode(WIFI_STA);       // Гарантируем активный режим клиента
+    WiFi.begin(var.wifi_ssid, var.wifi_password);
 }
 
 void action_reset_request(lv_event_t *e) {
@@ -278,7 +278,16 @@ void status_update_poll(void)
     // Bluetooth
 
     // IP address
-    set_var_ip_address(WiFi.localIP().toString().c_str());
+    const IPAddress ip = WiFi.localIP();
+    static char ipAddress[16]; // IPv4: 15 символов + '\0'
+
+    snprintf(ipAddress, sizeof(ipAddress), "%u.%u.%u.%u",
+            static_cast<unsigned>(ip[0]),
+            static_cast<unsigned>(ip[1]),
+            static_cast<unsigned>(ip[2]),
+            static_cast<unsigned>(ip[3]));
+
+    set_var_ip_address(ipAddress);
 
     // CAN
     if(can_in.alive.valve_status && can_in.alive.power_status && can_in.alive.fan_status) set_var_can_status(status_color_GREEN);
@@ -287,26 +296,26 @@ void status_update_poll(void)
 
     if(can_in.alive.power_status)
     {
-      sprintf(var.power_str, "%.1fV %.2fA %.1fW", can_in.POWER_STATUS.V_12V, can_in.POWER_STATUS.I_12V, can_in.POWER_STATUS.P_12V);
+      snprintf(var.power_str, sizeof(var.power_str), "%.1fV %.2fA %.1fW", can_in.POWER_STATUS.V_12V, can_in.POWER_STATUS.I_12V, can_in.POWER_STATUS.P_12V);
     }
     else
     {
-      sprintf(var.power_str, "No power data");
+      snprintf(var.power_str, sizeof(var.power_str), "No power data");
     }
 
     // Temperature
 #ifdef DS18B20_USED
   if (var.temperatureSelf > -126.0f)
-    sprintf(var.temperature_str, "%.2f°C", var.temperatureSelf);
+    snprintf(var.temperature_str, sizeof(var.temperature_str), "%.2f°C", var.temperatureSelf);
   else
-    sprintf(var.temperature_str, "--°C");
+    snprintf(var.temperature_str, sizeof(var.temperature_str), "--°C");
 #elif defined(DHT22_USED)
   if (var.temperatureSelf > -126.0f)
-    sprintf(var.temperature_str, "%.1f°C %.0f%%", var.temperatureSelf, var.humiditySelf);
+    snprintf(var.temperature_str, sizeof(var.temperature_str), "%.1f°C %.0f%%", var.temperatureSelf, var.humiditySelf);
   else
-    sprintf(var.temperature_str, "--°C --%%");
+    snprintf(var.temperature_str, sizeof(var.temperature_str), "--°C --%%");
 #else
-  sprintf("");
+  sprintf(var.temperature_str, "");
 #endif
 
   // Rooms data
@@ -367,8 +376,9 @@ void loadLastState(void)
   scenarios[MANUAL_CONTROL].bathroom_exhaust_valve  = prefs.getUChar("valve_6_mn", scenarios[MANUAL_CONTROL].bathroom_exhaust_valve);
   scenarios[MANUAL_CONTROL].supply_fan_speed        = prefs.getUChar("fan_1_mn", scenarios[MANUAL_CONTROL].supply_fan_speed);
   scenarios[MANUAL_CONTROL].exhaust_fan_speed       = prefs.getUChar("fan_2_mn", scenarios[MANUAL_CONTROL].exhaust_fan_speed);
+  prefs.end();
 
-  prefs.begin("settings");
+  prefs.begin("settings", true);
   var.brightness = prefs.getUChar("brightness", 255);
   var.brightness_idle = prefs.getUChar("brightness_idle", 100);
   var.idle_timeout = prefs.getInt("idle_timeout", 30);
@@ -401,7 +411,9 @@ void saveCurrentStatePoll(void)
     prefs.putUChar("valve_6_mn", scenarios[MANUAL_CONTROL].bathroom_exhaust_valve);
     prefs.putUChar("fan_1_mn",   scenarios[MANUAL_CONTROL].supply_fan_speed);
     prefs.putUChar("fan_2_mn",   scenarios[MANUAL_CONTROL].exhaust_fan_speed);      
+    prefs.end();
 
+    prefs.begin("settings");
     prefs.putUChar("brightness", var.brightness);
     prefs.putUChar("brightness_idle", var.brightness_idle);
     prefs.putInt("idle_timeout", var.idle_timeout);
