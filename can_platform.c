@@ -3,12 +3,24 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include <freertos/queue.h>
+#include <esp_log.h>
+#include <esp_err.h>
+
+#define CAN_DLC_FROM_MAILBOX 	255
 
 static virtual_mailbox_t DRAM_ATTR virt_mbx[CAN_BUS_MAX][VIRT_MBX_MAX] = {0};
 static twai_node_handle_t DRAM_ATTR node_hdl[CAN_BUS_MAX] = {NULL};
 
+// Защищает данные виртуальных mailbox между RX-задачей и приложением.
+static portMUX_TYPE can_mux = portMUX_INITIALIZER_UNLOCKED;
+
 TaskHandle_t twai_rx_task[CAN_BUS_MAX] = {NULL};
 QueueHandle_t twai_rx_queue[CAN_BUS_MAX] = {NULL};
+
+static TaskHandle_t twai_recovery_task[CAN_BUS_MAX] = {NULL};
+static const char *TAG = "can_platform";
+
+#define CAN_NOTIFY_BUS_OFF (1UL << 0)
 
 static bool IRAM_ATTR twai_rx_cb(twai_node_handle_t handle, const twai_rx_done_event_data_t *edata, void *user_ctx)
 {
@@ -37,25 +49,36 @@ static bool IRAM_ATTR twai_rx_cb(twai_node_handle_t handle, const twai_rx_done_e
 
 static bool IRAM_ATTR twai_tx_done_cb(twai_node_handle_t handle, const twai_tx_done_event_data_t *edata, void *user_ctx)
 {
-	uint32_t bus_id = (uint32_t)user_ctx;
-	for(int mbn = 0; mbn < VIRT_MBX_MAX; ++mbn)
-	{
-		if(edata->done_tx_frame == &virt_mbx[bus_id][mbn].twai_frame)
-		{
-			virt_mbx[bus_id][mbn].transmitting = 0;
-			break;
-		}
-	}
-	return false;
+    const uint32_t bus_id = (uint32_t)(uintptr_t)user_ctx;
+
+    if (bus_id >= CAN_BUS_MAX || edata == NULL || edata->done_tx_frame == NULL)
+        return false;
+
+    portENTER_CRITICAL_ISR(&can_mux);
+
+    for (uint32_t mbn = 0; mbn < VIRT_MBX_MAX; ++mbn)
+    {
+        if (edata->done_tx_frame == &virt_mbx[bus_id][mbn].twai_frame)
+        {
+            virt_mbx[bus_id][mbn].transmitting = 0;
+            break;
+        }
+    }
+
+    portEXIT_CRITICAL_ISR(&can_mux);
+    return false;
 }
 
 static bool IRAM_ATTR twai_state_change_cb(twai_node_handle_t handle, const twai_state_change_event_data_t *edata, void *user_ctx)
 {
-	if (edata->new_sta == TWAI_ERROR_BUS_OFF)
-	{
-		twai_node_recover(handle);
-	}
-	return false;
+  const uint32_t bus_id = (uint32_t)(uintptr_t)user_ctx;
+  BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+
+  if (edata->new_sta == TWAI_ERROR_BUS_OFF && bus_id < CAN_BUS_MAX && twai_recovery_task[bus_id] != NULL)
+  {
+    xTaskNotifyFromISR(twai_recovery_task[bus_id], CAN_NOTIFY_BUS_OFF, eSetBits, &xHigherPriorityTaskWoken);
+  }
+  return xHigherPriorityTaskWoken == pdTRUE;
 }
 
 void platform_can_rx_task(void* user_ctx)
@@ -69,6 +92,25 @@ void platform_can_rx_task(void* user_ctx)
 			platform_can_msg_recieve(bus_id, &item);
 		}
 	}
+}
+
+static void platform_can_recovery_task(void *user_ctx)
+{
+  const uint32_t bus_id = (uint32_t)(uintptr_t)user_ctx;
+  uint32_t notification;
+
+  for (;;)
+  {
+    if (xTaskNotifyWait(0, UINT32_MAX, &notification, portMAX_DELAY) == pdTRUE && (notification & CAN_NOTIFY_BUS_OFF))
+    {
+      const esp_err_t err = twai_node_recover(node_hdl[bus_id]);
+
+      if (err != ESP_OK && err != ESP_ERR_INVALID_STATE)
+      {
+        ESP_LOGE(TAG, "TWAI recovery failed on bus %u: %s", bus_id, esp_err_to_name(err));
+      }
+    }
+  }
 }
 
 void platform_can_init(uint32_t bus_id, uint32_t bus_speed, uint32_t rx_pin, uint32_t tx_pin)
@@ -111,6 +153,16 @@ void platform_can_init(uint32_t bus_id, uint32_t bus_speed, uint32_t rx_pin, uin
     tskNO_AFFINITY        // На каком ядре запускать (Ядро 0)
   );
 
+	xTaskCreatePinnedToCore(
+    platform_can_recovery_task,
+    "CAN_Recover",
+    2048,
+    (void *)(uintptr_t)bus_id,
+    2,
+    &twai_recovery_task[bus_id],
+    tskNO_AFFINITY
+	);
+
 	ESP_ERROR_CHECK(twai_node_enable(node_hdl[bus_id]));
 }
 
@@ -121,6 +173,11 @@ void platform_can_init_rx_mb(uint32_t bus_id, uint32_t mbn, uint32_t id, uint32_
 
 void platform_can_init_tx_mb(uint32_t bus_id, uint32_t mbn, uint32_t id, uint32_t dlc)
 {
+	if (bus_id >= CAN_BUS_MAX || mbn >= VIRT_MBX_MAX || dlc > 8)
+	{
+		ESP_LOGE(TAG, "No mailbox for id: %u", id);
+		return;
+	}
 	virt_mbx[bus_id][mbn].twai_frame.header.id = id;
 	virt_mbx[bus_id][mbn].twai_frame.header.dlc = dlc;
 	virt_mbx[bus_id][mbn].twai_frame.header.ide = 0;
@@ -131,75 +188,157 @@ void platform_can_init_tx_mb(uint32_t bus_id, uint32_t mbn, uint32_t id, uint32_
 
 	virt_mbx[bus_id][mbn].twai_frame.buffer = virt_mbx[bus_id][mbn].buffer;
 	virt_mbx[bus_id][mbn].twai_frame.buffer_len = dlc;
+	virt_mbx[bus_id][mbn].transmitting = 0;
+	virt_mbx[bus_id][mbn].arrived = 0;
 }
 
-void IRAM_ATTR platform_can_msg_recieve(uint32_t bus_id, const can_item_t* can_frame)
+void platform_can_msg_recieve(uint32_t bus_id, const can_item_t* can_frame)
 {
-	for(int mbn = 0; mbn < VIRT_MBX_MAX; ++mbn)
+	if (bus_id >= CAN_BUS_MAX || can_frame == NULL || can_frame->dlc > 8)
+		return;
+
+	portENTER_CRITICAL(&can_mux);
+
+	for (int mbn = 0; mbn < VIRT_MBX_MAX; ++mbn)
 	{
-		if(can_frame->id == virt_mbx[bus_id][mbn].twai_frame.header.id)
+		if (can_frame->id == virt_mbx[bus_id][mbn].twai_frame.header.id)
 		{
-			memcpy(virt_mbx[bus_id][mbn].buffer, can_frame->data, can_frame->dlc); //TODO mutex
+			memcpy(virt_mbx[bus_id][mbn].buffer, can_frame->data, can_frame->dlc);
 			virt_mbx[bus_id][mbn].arrived = 1;
-			return;
+			break;
 		}
 	}
+
+	portEXIT_CRITICAL(&can_mux);
+}
+
+// Общая отправка для всех вариантов TX.
+// Один mailbox хранит один кадр до on_tx_done callback.
+static bool platform_can_send_frame(uint32_t bus_id, uint32_t mbn, uint32_t id, uint8_t dlc, const uint8_t *data)
+{
+    // Проверки входных параметров — до критической секции
+    if (bus_id >= CAN_BUS_MAX || mbn >= VIRT_MBX_MAX || node_hdl[bus_id] == NULL || data == NULL)
+        return false;
+
+    if (dlc != CAN_DLC_FROM_MAILBOX  && dlc > 8)
+		{
+			return false;
+		}
+
+    virtual_mailbox_t *mb = &virt_mbx[bus_id][mbn];
+
+    portENTER_CRITICAL(&can_mux);
+
+    // Проверяем занятость mailbox
+    if (mb->transmitting)
+    {
+        portEXIT_CRITICAL(&can_mux);
+        return false;
+    }
+
+    if (dlc != CAN_DLC_FROM_MAILBOX )
+    {
+        mb->twai_frame.header.id = id;
+        mb->twai_frame.header.ide = 0;
+        mb->twai_frame.header.rtr = 0;
+        mb->twai_frame.header.fdf = 0;
+        mb->twai_frame.header.brs = 0;
+        mb->twai_frame.header.esi = 0;
+        mb->twai_frame.header.dlc = dlc;
+    }
+		else
+		{
+				dlc = mb->twai_frame.header.dlc;
+		}
+
+    // Формируем буфер
+    memset(mb->buffer, 0, sizeof(mb->buffer));
+    memcpy(mb->buffer, data, dlc);
+
+    mb->twai_frame.buffer = mb->buffer;
+    mb->twai_frame.buffer_len = dlc;
+
+    // Резервируем mailbox
+    mb->transmitting = 1;
+
+    portEXIT_CRITICAL(&can_mux);
+
+    // Запуск передачи вне критической секции
+    const esp_err_t err = twai_node_transmit(
+        node_hdl[bus_id],
+        &mb->twai_frame,
+        0
+    );
+
+    if (err != ESP_OK)
+    {
+        portENTER_CRITICAL(&can_mux);
+        mb->transmitting = 0;
+        portEXIT_CRITICAL(&can_mux);
+
+        return false;
+    }
+
+    return true;
 }
 
 void platform_can_xmit_mb(uint32_t bus_id, uint32_t mbn, uint64_t msg)
 {
-	virt_mbx[bus_id][mbn].buffer[0] = (msg >> 0) & 0xFF;
-	virt_mbx[bus_id][mbn].buffer[1] = (msg >> 8) & 0xFF;
-	virt_mbx[bus_id][mbn].buffer[2] = (msg >> 16) & 0xFF;
-	virt_mbx[bus_id][mbn].buffer[3] = (msg >> 24) & 0xFF;
-	virt_mbx[bus_id][mbn].buffer[4] = (msg >> 32) & 0xFF;
-	virt_mbx[bus_id][mbn].buffer[5] = (msg >> 40) & 0xFF;
-	virt_mbx[bus_id][mbn].buffer[6] = (msg >> 48) & 0xFF;
-	virt_mbx[bus_id][mbn].buffer[7] = (msg >> 56) & 0xFF;
+    const uint8_t data[8] = {
+        (uint8_t)(msg >> 0),
+        (uint8_t)(msg >> 8),
+        (uint8_t)(msg >> 16),
+        (uint8_t)(msg >> 24),
+        (uint8_t)(msg >> 32),
+        (uint8_t)(msg >> 40),
+        (uint8_t)(msg >> 48),
+        (uint8_t)(msg >> 56)
+    };
 
-	// virt_mbx[bus_id][mbn].twai_frame.buffer = virt_mbx[bus_id][mbn].buffer;
-
-	if (twai_node_transmit(node_hdl[bus_id], &virt_mbx[bus_id][mbn].twai_frame, 0) == ESP_OK)
-  {
-		virt_mbx[bus_id][mbn].transmitting = 1;
-	}
+    platform_can_send_frame(bus_id, mbn, 0, CAN_DLC_FROM_MAILBOX , data);
 }
 
 void platform_can_dyn_xmit_mb(uint32_t bus_id, uint32_t mbn, uint32_t id, uint32_t dlc, uint64_t msg)
 {
-	virt_mbx[bus_id][mbn].twai_frame.header.id = id;
-  virt_mbx[bus_id][mbn].twai_frame.header.ide = 0;
-	virt_mbx[bus_id][mbn].twai_frame.header.dlc = dlc;
-	virt_mbx[bus_id][mbn].twai_frame.buffer_len = dlc;
+    if (dlc > 8)
+        return;
 
-	platform_can_xmit_mb(bus_id, mbn, msg);
+    const uint8_t data[8] = {
+        (uint8_t)(msg >> 0),
+        (uint8_t)(msg >> 8),
+        (uint8_t)(msg >> 16),
+        (uint8_t)(msg >> 24),
+        (uint8_t)(msg >> 32),
+        (uint8_t)(msg >> 40),
+        (uint8_t)(msg >> 48),
+        (uint8_t)(msg >> 56)
+    };
+
+    platform_can_send_frame(bus_id, mbn, id, (uint8_t)dlc, data);
 }
 
-void platform_can_xmit_array_mb(uint32_t bus_id, uint32_t mbn, uint8_t* data, uint8_t len)
+void platform_can_xmit_array_mb(uint32_t bus_id, uint32_t mbn, const uint8_t* data)
 {
-	len = len < 8 ? len : 8;
-	memcpy(virt_mbx[bus_id][mbn].buffer, data, len);
-
-	if (twai_node_transmit(node_hdl[bus_id], &virt_mbx[bus_id][mbn].twai_frame, 0) == ESP_OK)
-  {
-		virt_mbx[bus_id][mbn].transmitting = 1;
-	}
+    platform_can_send_frame(bus_id, mbn, 0, CAN_DLC_FROM_MAILBOX , data);
 }
 
-void platform_can_dyn_xmit_array_mb(uint32_t bus_id, uint32_t mbn, uint32_t id, uint32_t dlc, uint8_t* data, uint8_t len)
+void platform_can_dyn_xmit_array_mb(uint32_t bus_id, uint32_t mbn, uint32_t id, uint32_t dlc, const uint8_t* data)
 {
-	virt_mbx[bus_id][mbn].twai_frame.header.id = id;
-  virt_mbx[bus_id][mbn].twai_frame.header.ide = 0;
-	virt_mbx[bus_id][mbn].twai_frame.header.dlc = dlc;
-	virt_mbx[bus_id][mbn].twai_frame.buffer_len = dlc;
+    if (dlc > 8)
+        return;
 
-	platform_can_xmit_array_mb(bus_id, mbn, data, len);
+    platform_can_send_frame(bus_id, mbn, id, (uint8_t)dlc, data);
 }
 
 uint64_t platform_can_get_mb_data(uint32_t bus_id, uint32_t mbn)
 {
-	virt_mbx[bus_id][mbn].arrived = 0;
+	if (bus_id >= CAN_BUS_MAX || mbn >= VIRT_MBX_MAX)
+		return 0;
+
 	uint8_t* buffer = virt_mbx[bus_id][mbn].buffer;
+
+	portENTER_CRITICAL(&can_mux);
+	virt_mbx[bus_id][mbn].arrived = 0;
 	uint64_t data = (uint64_t)buffer[0] << 0 |
 					(uint64_t)buffer[1] << 8 |
 					(uint64_t)buffer[2] << 16 |
@@ -208,14 +347,21 @@ uint64_t platform_can_get_mb_data(uint32_t bus_id, uint32_t mbn)
 					(uint64_t)buffer[5] << 40 |
 					(uint64_t)buffer[6] << 48 |
 					(uint64_t)buffer[7] << 56;
+	portEXIT_CRITICAL(&can_mux);
+
 	return data;
 }
 
 uint8_t platform_can_get_mb_array(uint32_t bus_id, uint32_t mbn, uint8_t* data, uint8_t len)
 {
+	if (bus_id >= CAN_BUS_MAX || mbn >= VIRT_MBX_MAX || data == NULL)
+		return 0;
+
+	portENTER_CRITICAL(&can_mux);
 	virt_mbx[bus_id][mbn].arrived = 0;
 	if (len > virt_mbx[bus_id][mbn].twai_frame.header.dlc) len = virt_mbx[bus_id][mbn].twai_frame.header.dlc;
 	memcpy(data, virt_mbx[bus_id][mbn].buffer, len);
+	portEXIT_CRITICAL(&can_mux);
 	return len;
 }
 
@@ -226,11 +372,25 @@ uint32_t platform_can_get_mb_dlc(uint32_t bus_id, uint32_t mbn)
 
 uint32_t platform_can_is_message_arrived(uint32_t bus_id, uint32_t mbn)
 {
-	return virt_mbx[bus_id][mbn].arrived;
+	if (bus_id >= CAN_BUS_MAX || mbn >= VIRT_MBX_MAX)
+		return 0;
+
+	uint32_t arrived;
+	portENTER_CRITICAL(&can_mux);
+	arrived = virt_mbx[bus_id][mbn].arrived;
+	portEXIT_CRITICAL(&can_mux);
+	return arrived;
 }
 
 uint32_t platform_can_is_message_sent(uint32_t bus_id, uint32_t mbn)
 {
-	return virt_mbx[bus_id][mbn].transmitting ? 0 : 1;
-}
+    if (bus_id >= CAN_BUS_MAX || mbn >= VIRT_MBX_MAX)
+        return 0;
 
+    uint32_t transmitting;
+    portENTER_CRITICAL(&can_mux);
+    transmitting = virt_mbx[bus_id][mbn].transmitting;
+    portEXIT_CRITICAL(&can_mux);
+
+    return transmitting ? 0 : 1;
+}

@@ -41,9 +41,9 @@ void platform_can_xmit_mb(uint32_t bus_id, uint32_t mbn, uint64_t msg);
 
 void platform_can_dyn_xmit_mb(uint32_t bus_id, uint32_t mbn, uint32_t id, uint32_t dlc, uint64_t msg);
 
-void platform_can_xmit_array_mb(uint32_t bus_id, uint32_t mbn, uint8_t* data, uint8_t len);
+void platform_can_xmit_array_mb(uint32_t bus_id, uint32_t mbn, const uint8_t* data);
 
-void platform_can_dyn_xmit_array_mb(uint32_t bus_id, uint32_t mbn, uint32_t id, uint32_t dlc, uint8_t* data, uint8_t len);
+void platform_can_dyn_xmit_array_mb(uint32_t bus_id, uint32_t mbn, uint32_t id, uint32_t dlc, const uint8_t* data);
 
 uint64_t platform_can_get_mb_data(uint32_t bus_id, uint32_t mbn);
 

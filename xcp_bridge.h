@@ -93,7 +93,7 @@ public:
 
     if (dlc <= 8 && (dlc + 4) <= len)
     {
-      platform_can_dyn_xmit_array_mb(CAN0, _rx_mbn, id, dlc, can_data, len);
+      platform_can_dyn_xmit_array_mb(CAN0, _rx_mbn, id, dlc, can_data);
     }
   }
 
