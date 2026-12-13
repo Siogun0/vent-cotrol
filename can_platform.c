@@ -27,7 +27,7 @@ static bool IRAM_ATTR twai_rx_cb(twai_node_handle_t handle, const twai_rx_done_e
 {
     const uint32_t bus_id = (uint32_t)(uintptr_t)user_ctx;
     BaseType_t xHigherPriorityTaskWoken = pdFALSE;
-    uint8_t recv_buff[8];
+    uint8_t recv_buff[8] = {};
     twai_frame_t rx_frame = {
         .buffer = recv_buff,
         .buffer_len = sizeof(recv_buff),
@@ -35,18 +35,21 @@ static bool IRAM_ATTR twai_rx_cb(twai_node_handle_t handle, const twai_rx_done_e
 
     if (twai_node_receive_from_isr(handle, &rx_frame) == ESP_OK)
     {
-        can_item_t item = {0};
-
-        item.id = rx_frame.header.id;
-        item.dlc = rx_frame.buffer_len <= 8 ? rx_frame.buffer_len : 8;
-        for (uint32_t i = 0; i < item.dlc; ++i)
+        if (rx_frame.header.dlc <= 8)
         {
-            item.data[i] = recv_buff[i];
-        }
+            can_item_t item = {0};
 
-        if (bus_id < CAN_BUS_MAX)
-        {
-            xQueueSendFromISR(twai_rx_queue[bus_id], &item, &xHigherPriorityTaskWoken);
+            item.id = rx_frame.header.id;
+            item.dlc = rx_frame.header.dlc;
+            for (uint32_t i = 0; i < item.dlc; ++i)
+            {
+                item.data[i] = recv_buff[i];
+            }
+
+            if (bus_id < CAN_BUS_MAX &&  twai_rx_queue[bus_id] != NULL)
+            {
+                xQueueSendFromISR(twai_rx_queue[bus_id], &item, &xHigherPriorityTaskWoken);
+            }
         }
     }
     return xHigherPriorityTaskWoken == pdTRUE;
@@ -117,13 +120,13 @@ static void platform_can_recovery_task(void *user_ctx)
             {
                 ESP_LOGE(TAG, "TWAI recovery failed on bus %u: %s", bus_id, esp_err_to_name(err));
             }
-
-            portENTER_CRITICAL(&can_mux);
-            for (int mbn = 0; mbn < VIRT_MBX_MAX; ++mbn)
-            {
-                virt_mbx[bus_id][mbn].transmitting = 0;
-            }
-            portEXIT_CRITICAL(&can_mux);
+            // Нужны эксперименты, нужно ли сбрасывать руками
+            // portENTER_CRITICAL(&can_mux);
+            // for (int mbn = 0; mbn < VIRT_MBX_MAX; ++mbn)
+            // {
+            //     virt_mbx[bus_id][mbn].transmitting = 0;
+            // }
+            // portEXIT_CRITICAL(&can_mux);
         }
     }
 }
@@ -147,6 +150,7 @@ void platform_can_init(uint32_t bus_id, uint32_t bus_speed, uint32_t rx_pin, uin
         },
         .tx_queue_depth = QUEUE_LENGH,
         .intr_priority = 0,
+        .fail_retry_cnt = 0,
     };
 
     ESP_ERROR_CHECK(twai_new_node_onchip(&node_config, &node_hdl[bus_id]));
@@ -420,7 +424,13 @@ uint32_t platform_can_get_mb_dlc(uint32_t bus_id, uint32_t mbn)
     {
         return 0;
     }
-    return virt_mbx[bus_id][mbn].twai_frame.header.dlc;
+    uint32_t dlc;
+
+    portENTER_CRITICAL(&can_mux);
+    dlc = virt_mbx[bus_id][mbn].twai_frame.header.dlc;
+    portEXIT_CRITICAL(&can_mux);
+
+    return dlc;
 }
 
 uint32_t platform_can_is_message_arrived(uint32_t bus_id, uint32_t mbn)
