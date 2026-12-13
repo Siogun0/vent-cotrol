@@ -15,8 +15,9 @@
 
 typedef struct
 {
-	uint32_t arrived;
-	uint32_t transmitting;
+	bool for_rx;
+	bool arrived;
+	bool transmitting;
 
 	uint8_t buffer[8];
 	twai_frame_t twai_frame;
