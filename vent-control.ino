@@ -107,6 +107,10 @@ void setup() {
   Serial.begin(115200);
   Serial.println("\n=== ЗАПУСК ПЛАТЫ С ARDUINO_RGB_DISPLAY ===");
   // delay(5000);
+
+  if (!native_variables_init()) {
+    Serial.println("Ошибка создания native_variables mutex!");
+  }
   // Инициализация CAN
   platform_can_init(CAN0, 500'000, 2, 1);
   can_node_panel_bus0_init(0, 0, 0, &can_out, &can_in);
@@ -218,6 +222,10 @@ void loop() {
   lastCanUpdateUs = nowUs;
 
   can_node_panel_bus0_update_timers(deltaUs);
+  if (native_variables_take_valve_update_request())
+  {
+    can_out.tx_now.ctrl_valve = 1;
+  }
   can_node_panel_bus0_rx(&can_in);
   can_node_panel_bus0_tx(&can_out);
 
@@ -365,16 +373,17 @@ uint32_t lastChangingValue = 0;
 void loadLastState(void)
 {
   prefs.begin("actual_state", true);
-  can_out.CTRL_VALVE.VALVE_1_REQ = prefs.getUChar("valve_1", 50);
-  can_out.CTRL_VALVE.VALVE_2_REQ = prefs.getUChar("valve_2", 50);
-  can_out.CTRL_VALVE.VALVE_3_REQ = prefs.getUChar("valve_3", 50);
-  can_out.CTRL_VALVE.VALVE_4_REQ = prefs.getUChar("valve_4", 50);
-  can_out.CTRL_VALVE.VALVE_5_REQ = prefs.getUChar("valve_5", 100);
-  can_out.CTRL_VALVE.VALVE_6_REQ = prefs.getUChar("valve_6", 100);
-  can_out.CTRL_FAN.FAN_1_REQ     = prefs.getUChar("fan_1", 50);
-  can_out.CTRL_FAN.FAN_2_REQ     = prefs.getUChar("fan_2", 50);
+  ControlTargets loadedTargets = {};
+  loadedTargets.family_room_valve       = prefs.getUChar("valve_1", 50);
+  loadedTargets.master_bedroom_valve    = prefs.getUChar("valve_2", 50);
+  loadedTargets.children_room_valve     = prefs.getUChar("valve_3", 50);
+  loadedTargets.pantry_room_valve       = prefs.getUChar("valve_4", 50);
+  loadedTargets.toilet_exhaust_valve    = prefs.getUChar("valve_5", 100);
+  loadedTargets.bathroom_exhaust_valve  = prefs.getUChar("valve_6", 100);
+  loadedTargets.supply_fan_speed        = prefs.getUChar("fan_1", 50);
+  loadedTargets.exhaust_fan_speed       = prefs.getUChar("fan_2", 50);
 
-  var.scenario_id_active         = prefs.getInt("scenario_id", 1);
+  var.scenario_id_active                = prefs.getInt("scenario_id", 1);
 
   scenarios[MANUAL_CONTROL].family_room_valve       = prefs.getUChar("valve_1_mn", scenarios[MANUAL_CONTROL].family_room_valve);
   scenarios[MANUAL_CONTROL].master_bedroom_valve    = prefs.getUChar("valve_2_mn", scenarios[MANUAL_CONTROL].master_bedroom_valve);
@@ -385,6 +394,8 @@ void loadLastState(void)
   scenarios[MANUAL_CONTROL].supply_fan_speed        = prefs.getUChar("fan_1_mn", scenarios[MANUAL_CONTROL].supply_fan_speed);
   scenarios[MANUAL_CONTROL].exhaust_fan_speed       = prefs.getUChar("fan_2_mn", scenarios[MANUAL_CONTROL].exhaust_fan_speed);
   prefs.end();
+
+  native_variables_set_control_targets(&loadedTargets);
 
   prefs.begin("settings", true);
   var.brightness = prefs.getUChar("brightness", 255);
@@ -399,15 +410,18 @@ void saveCurrentStatePoll(void)
 {
   if(millis() - lastChangingValue > 10000)
   {
+    ControlTargets targets;
+    native_variables_get_control_targets(&targets);
+
     prefs.begin("actual_state");
-    prefs.putUChar("valve_1", can_out.CTRL_VALVE.VALVE_1_REQ);
-    prefs.putUChar("valve_2", can_out.CTRL_VALVE.VALVE_2_REQ);
-    prefs.putUChar("valve_3", can_out.CTRL_VALVE.VALVE_3_REQ);
-    prefs.putUChar("valve_4", can_out.CTRL_VALVE.VALVE_4_REQ);
-    prefs.putUChar("valve_5", can_out.CTRL_VALVE.VALVE_5_REQ);
-    prefs.putUChar("valve_6", can_out.CTRL_VALVE.VALVE_6_REQ);
-    prefs.putUChar("fan_1", can_out.CTRL_FAN.FAN_1_REQ);
-    prefs.putUChar("fan_2", can_out.CTRL_FAN.FAN_2_REQ);
+    prefs.putUChar("valve_1", targets.family_room_valve);
+    prefs.putUChar("valve_2", targets.master_bedroom_valve);
+    prefs.putUChar("valve_3", targets.children_room_valve);
+    prefs.putUChar("valve_4", targets.pantry_room_valve);
+    prefs.putUChar("valve_5", targets.toilet_exhaust_valve);
+    prefs.putUChar("valve_6", targets.bathroom_exhaust_valve);
+    prefs.putUChar("fan_1",   targets.supply_fan_speed);
+    prefs.putUChar("fan_2",   targets.exhaust_fan_speed);
 
     prefs.putInt("scenario_id", var.scenario_id_active);
 

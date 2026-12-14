@@ -2,6 +2,8 @@
 #define NATIVE_VARIABLES_H
 
 #include <Arduino.h>
+#include <stdbool.h>
+#include <stdint.h>
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -9,7 +11,7 @@ extern "C" {
 #include "can_node_panel_bus0.h"
 #include "scenarios.h"
 
-struct RoomStateIn
+typedef struct RoomStateIn
 {
   bool alive;
   uint8_t aqi;
@@ -22,9 +24,9 @@ struct RoomStateIn
   bool static_flag;
   bool moving_flag;
   uint8_t light_level;
-};
+} RoomStateIn;
 
-struct RoomStateOut
+typedef struct RoomStateOut
 {
   bool alive;
   char aqi[4];
@@ -32,12 +34,23 @@ struct RoomStateOut
   char humidity[10];
   char tvoc[10];
   char eco2[10];
-  char flow[12];
+  char flow[20];
   human_presence presence;
-};
+} RoomStateOut;
 
-typedef struct RoomStateIn  roomStateIn_t;
-typedef struct RoomStateOut roomStateOut_t;
+typedef struct ControlTargets
+{
+  uint8_t supply_fan_speed;
+  uint8_t exhaust_fan_speed;
+
+  uint8_t family_room_valve;
+  uint8_t master_bedroom_valve;
+  uint8_t children_room_valve;
+  uint8_t pantry_room_valve;
+  uint8_t toilet_exhaust_valve;
+  uint8_t bathroom_exhaust_valve;
+} ControlTargets;
+
 
 struct Var
 {
@@ -62,13 +75,16 @@ struct Var
 
   int32_t scenario_id_active;
 
-  roomStateIn_t familyroom_data;
-  roomStateIn_t master_bedroom_data;
-  roomStateIn_t childroom_data;
+  ControlTargets controlTargets;
+  bool valve_update_requested;
 
-  roomStateOut_t familyroom;
-  roomStateOut_t master_bedroom;
-  roomStateOut_t childroom;
+  RoomStateIn familyroom_data;
+  RoomStateIn master_bedroom_data;
+  RoomStateIn childroom_data;
+
+  RoomStateOut familyroom;
+  RoomStateOut master_bedroom;
+  RoomStateOut childroom;
 };
 
 extern struct Var var;
@@ -76,9 +92,16 @@ extern volatile t_can_node_panel_bus0_input can_in;
 extern volatile t_can_node_panel_bus0_output can_out;
 
 extern uint32_t lastChangingValue;
+
+bool native_variables_init(void);
 void notifyChageValue(void);
 void set_brightness(int value);
-void prepare_room_data(roomStateOut_t* out, const roomStateIn_t* in);
+void prepare_room_data(RoomStateOut* out, const RoomStateIn* in);
+
+// API для работы с заданиями исполнительных механизмов.
+void native_variables_get_control_targets(ControlTargets *out);
+void native_variables_set_control_targets(const ControlTargets *targets);
+bool native_variables_take_valve_update_request(void);
 
 const char *get_var_family_room_aqi_str();
 void set_var_family_room_aqi_str(const char *value);

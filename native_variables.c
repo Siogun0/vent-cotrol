@@ -1,12 +1,39 @@
 #include "native_variables.h"
 #include <Arduino.h>
+#include <stdio.h>
+#include <string.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
+
+static SemaphoreHandle_t controlTargetsMutex = NULL;
+
+bool native_variables_init(void)
+{
+    // Вызывается один раз из setup() до запуска задач, использующих native_variables.
+    if (controlTargetsMutex != NULL)
+        return true;
+
+    controlTargetsMutex = xSemaphoreCreateMutex();
+    return controlTargetsMutex != NULL;
+}
+
+static bool lock_control_targets(void)
+{
+    return controlTargetsMutex != NULL &&
+           xSemaphoreTake(controlTargetsMutex, portMAX_DELAY) == pdTRUE;
+}
+
+static void unlock_control_targets(void)
+{
+    xSemaphoreGive(controlTargetsMutex);
+}
 
 void notifyChageValue(void)
 {
   lastChangingValue = millis();
 }
 
-void prepare_room_data(roomStateOut_t* out, const roomStateIn_t* in)
+void prepare_room_data(RoomStateOut* out, const RoomStateIn* in)
 {
     if (!(out && in)) return;
     out->alive = in->alive;
@@ -28,25 +55,25 @@ const char *get_var_family_room_aqi_str() {
     return var.familyroom.aqi;
 }
 
-void set_var_family_room_aqi_str(const char *value) {}
+void set_var_family_room_aqi_str(const char *value) {/* Read-only */}
 
 const char *get_var_family_room_temp_str() {
     return var.familyroom.temperature;
 }
 
-void set_var_family_room_temp_str(const char *value) {}
+void set_var_family_room_temp_str(const char *value) {/* Read-only */}
 
 const char *get_var_family_room_humid_str() {
     return var.familyroom.humidity;
 }
 
-void set_var_family_room_humid_str(const char *value) {}
+void set_var_family_room_humid_str(const char *value) {/* Read-only */}
 
 const char *get_var_family_room_tvoc_str() {
     return var.familyroom.tvoc;
 }
 
-void set_var_family_room_tvoc_str(const char *value) {
+void set_var_family_room_tvoc_str(const char *value) {/* Read-only */
     // strncpy(family_room_tvoc_str, value, sizeof(family_room_tvoc_str) / sizeof(char));
     // family_room_tvoc_str[sizeof(family_room_tvoc_str) / sizeof(char) - 1] = 0;
 }
@@ -55,7 +82,7 @@ const char *get_var_family_room_eco2_str() {
     return var.familyroom.eco2;
 }
 
-void set_var_family_room_eco2_str(const char *value) {
+void set_var_family_room_eco2_str(const char *value) {/* Read-only */
     // strncpy(family_room_eco2_str, value, sizeof(family_room_eco2_str) / sizeof(char));
     // family_room_eco2_str[sizeof(family_room_eco2_str) / sizeof(char) - 1] = 0;
 }
@@ -64,7 +91,7 @@ const char *get_var_master_bedroom_aqi_str() {
     return var.master_bedroom.aqi;
 }
 
-void set_var_master_bedroom_aqi_str(const char *value) {
+void set_var_master_bedroom_aqi_str(const char *value) {/* Read-only */
     // strncpy(master_bedroom_aqi_str, value, sizeof(master_bedroom_aqi_str) / sizeof(char));
     // master_bedroom_aqi_str[sizeof(master_bedroom_aqi_str) / sizeof(char) - 1] = 0;
 }
@@ -73,7 +100,7 @@ const char *get_var_master_bedroom_temp_str() {
     return var.master_bedroom.temperature;
 }
 
-void set_var_master_bedroom_temp_str(const char *value) {
+void set_var_master_bedroom_temp_str(const char *value) {/* Read-only */
     // strncpy(master_bedroom_temp_str, value, sizeof(master_bedroom_temp_str) / sizeof(char));
     // master_bedroom_temp_str[sizeof(master_bedroom_temp_str) / sizeof(char) - 1] = 0;
 }
@@ -82,7 +109,7 @@ const char *get_var_master_bedroom_humid_str() {
     return var.master_bedroom.humidity;
 }
 
-void set_var_master_bedroom_humid_str(const char *value) {
+void set_var_master_bedroom_humid_str(const char *value) {/* Read-only */
     // strncpy(master_bedroom_humid_str, value, sizeof(master_bedroom_humid_str) / sizeof(char));
     // master_bedroom_humid_str[sizeof(master_bedroom_humid_str) / sizeof(char) - 1] = 0;
 }
@@ -91,7 +118,7 @@ const char *get_var_master_bedroom_tvoc_str() {
     return var.master_bedroom.tvoc;
 }
 
-void set_var_master_bedroom_tvoc_str(const char *value) {
+void set_var_master_bedroom_tvoc_str(const char *value) {/* Read-only */
     // strncpy(master_bedroom_tvoc_str, value, sizeof(master_bedroom_tvoc_str) / sizeof(char));
     // master_bedroom_tvoc_str[sizeof(master_bedroom_tvoc_str) / sizeof(char) - 1] = 0;
 }
@@ -100,7 +127,7 @@ const char *get_var_master_bedroom_eco2_str() {
     return var.master_bedroom.eco2;
 }
 
-void set_var_master_bedroom_eco2_str(const char *value) {
+void set_var_master_bedroom_eco2_str(const char *value) {/* Read-only */
     // strncpy(master_bedroom_eco2_str, value, sizeof(master_bedroom_eco2_str) / sizeof(char));
     // master_bedroom_eco2_str[sizeof(master_bedroom_eco2_str) / sizeof(char) - 1] = 0;
 }
@@ -109,7 +136,7 @@ const char *get_var_childroom_aqi_str() {
     return var.childroom.aqi;
 }
 
-void set_var_childroom_aqi_str(const char *value) {
+void set_var_childroom_aqi_str(const char *value) {/* Read-only */
     // strncpy(childroom_aqi_str, value, sizeof(childroom_aqi_str) / sizeof(char));
     // childroom_aqi_str[sizeof(childroom_aqi_str) / sizeof(char) - 1] = 0;
 }
@@ -118,7 +145,7 @@ const char *get_var_childroom_temp_str() {
     return var.childroom.temperature;
 }
 
-void set_var_childroom_temp_str(const char *value) {
+void set_var_childroom_temp_str(const char *value) {/* Read-only */
     // strncpy(childroom_temp_str, value, sizeof(childroom_temp_str) / sizeof(char));
     // childroom_temp_str[sizeof(childroom_temp_str) / sizeof(char) - 1] = 0;
 }
@@ -127,7 +154,7 @@ const char *get_var_childroom_humid_str() {
     return var.childroom.humidity;
 }
 
-void set_var_childroom_humid_str(const char *value) {
+void set_var_childroom_humid_str(const char *value) {/* Read-only */
     // strncpy(childroom_humid_str, value, sizeof(childroom_humid_str) / sizeof(char));
     // childroom_humid_str[sizeof(childroom_humid_str) / sizeof(char) - 1] = 0;
 }
@@ -136,7 +163,7 @@ const char *get_var_childroom_tvoc_str() {
     return var.childroom.tvoc;
 }
 
-void set_var_childroom_tvoc_str(const char *value) {
+void set_var_childroom_tvoc_str(const char *value) {/* Read-only */
     // strncpy(childroom_tvoc_str, value, sizeof(childroom_tvoc_str) / sizeof(char));
     // childroom_tvoc_str[sizeof(childroom_tvoc_str) / sizeof(char) - 1] = 0;
 }
@@ -145,7 +172,7 @@ const char *get_var_childroom_eco2_str() {
     return var.childroom.eco2;
 }
 
-void set_var_childroom_eco2_str(const char *value) {
+void set_var_childroom_eco2_str(const char *value) {/* Read-only */
     // strncpy(childroom_eco2_str, value, sizeof(childroom_eco2_str) / sizeof(char));
     // childroom_eco2_str[sizeof(childroom_eco2_str) / sizeof(char) - 1] = 0;
 }
@@ -154,7 +181,7 @@ const char *get_var_family_room_flow_str() {
     return var.familyroom.flow;
 }
 
-void set_var_family_room_flow_str(const char *value) {
+void set_var_family_room_flow_str(const char *value) {/* Read-only */
     // strncpy(family_room_flow_str, value, sizeof(family_room_flow_str) / sizeof(char));
     // family_room_flow_str[sizeof(family_room_flow_str) / sizeof(char) - 1] = 0;
 }
@@ -163,7 +190,7 @@ const char *get_var_master_bedroom_flow_str() {
     return var.master_bedroom.flow;
 }
 
-void set_var_master_bedroom_flow_str(const char *value) {
+void set_var_master_bedroom_flow_str(const char *value) {/* Read-only */
     // strncpy(master_bedroom_flow_str, value, sizeof(master_bedroom_flow_str) / sizeof(char));
     // master_bedroom_flow_str[sizeof(master_bedroom_flow_str) / sizeof(char) - 1] = 0;
 }
@@ -172,7 +199,7 @@ const char *get_var_childroom_flow_str() {
     return var.childroom.flow;
 }
 
-void set_var_childroom_flow_str(const char *value) {
+void set_var_childroom_flow_str(const char *value) {/* Read-only */
     // strncpy(childroom_flow_str, value, sizeof(childroom_flow_str) / sizeof(char));
     // childroom_flow_str[sizeof(childroom_flow_str) / sizeof(char) - 1] = 0;
 }
@@ -255,6 +282,8 @@ const char *get_var_ip_address() {
 }
 
 void set_var_ip_address(const char *value) {
+    if (value == NULL)
+        return;
     strncpy(var.ip_address, value, sizeof(var.ip_address) / sizeof(char));
     var.ip_address[sizeof(var.ip_address) / sizeof(char) - 1] = 0;
 }
@@ -264,6 +293,8 @@ const char *get_var_time_str() {
 }
 
 void set_var_time_str(const char *value) {
+    if (value == NULL)
+        return;
     strncpy(var.time_str, value, sizeof(var.time_str) / sizeof(char));
     var.time_str[sizeof(var.time_str) / sizeof(char) - 1] = 0;
 }
@@ -273,6 +304,8 @@ const char *get_var_power_str() {
 }
 
 void set_var_power_str(const char *value) {
+    if (value == NULL)
+        return;
     strncpy(var.power_str, value, sizeof(var.power_str) / sizeof(char));
     var.power_str[sizeof(var.power_str) / sizeof(char) - 1] = 0;
 }
@@ -282,6 +315,8 @@ const char *get_var_temperature_str() {
 }
 
 void set_var_temperature_str(const char *value) {
+    if (value == NULL)
+        return;
     strncpy(var.temperature_str, value, sizeof(var.temperature_str) / sizeof(char));
     var.temperature_str[sizeof(var.temperature_str) / sizeof(char) - 1] = 0;
 }
@@ -317,129 +352,6 @@ float get_var_power() {
 }
 void set_var_power(float value) {/*No Implemented*/}
 
-// int32_t supply_fan_speed;
-
-int32_t get_var_supply_fan_speed() {
-    return can_out.CTRL_FAN.FAN_1_REQ;
-}
-
-void set_var_supply_fan_speed(int32_t value) {
-    can_out.CTRL_FAN.FAN_1_REQ = constrain(value, 0, 255);
-    if (var.scenario_id_active == MANUAL_CONTROL)
-    {
-      scenarios[var.scenario_id_active].supply_fan_speed = can_out.CTRL_FAN.FAN_1_REQ;
-    }
-    notifyChageValue();
-}
-
-// int32_t exhaust_fan_speed;
-
-int32_t get_var_exhaust_fan_speed() {
-    return can_out.CTRL_FAN.FAN_2_REQ;
-}
-
-void set_var_exhaust_fan_speed(int32_t value) {
-    can_out.CTRL_FAN.FAN_2_REQ = constrain(value, 0, 255);
-    if (var.scenario_id_active == MANUAL_CONTROL)
-    {
-      scenarios[var.scenario_id_active].exhaust_fan_speed = can_out.CTRL_FAN.FAN_2_REQ;
-    }
-    notifyChageValue();
-}
-
-// int32_t family_room_valve;
-
-int32_t get_var_family_room_valve() {
-    return can_out.CTRL_VALVE.VALVE_1_REQ;
-}
-
-void set_var_family_room_valve(int32_t value) {
-    can_out.CTRL_VALVE.VALVE_1_REQ = constrain(value, 0, 255);
-    can_out.tx_now.ctrl_valve = 1;
-    if (var.scenario_id_active == MANUAL_CONTROL)
-    {
-      scenarios[var.scenario_id_active].family_room_valve = can_out.CTRL_VALVE.VALVE_1_REQ;
-    }
-    notifyChageValue();
-}
-
-// int32_t master_bedroom_valve;
-
-int32_t get_var_master_bedroom_valve() {
-    return can_out.CTRL_VALVE.VALVE_2_REQ;
-}
-
-void set_var_master_bedroom_valve(int32_t value) {
-    can_out.CTRL_VALVE.VALVE_2_REQ = constrain(value, 0, 255);
-    can_out.tx_now.ctrl_valve = 1;
-    if (var.scenario_id_active == MANUAL_CONTROL)
-    {
-      scenarios[var.scenario_id_active].master_bedroom_valve = can_out.CTRL_VALVE.VALVE_2_REQ;
-    }
-    notifyChageValue();
-}
-
-// int32_t children_room_valve;
-
-int32_t get_var_children_room_valve() {
-    return can_out.CTRL_VALVE.VALVE_3_REQ;
-}
-
-void set_var_children_room_valve(int32_t value) {
-    can_out.CTRL_VALVE.VALVE_3_REQ = constrain(value, 0, 255);
-    can_out.tx_now.ctrl_valve = 1;
-    if (var.scenario_id_active == MANUAL_CONTROL)
-    {
-      scenarios[var.scenario_id_active].children_room_valve = can_out.CTRL_VALVE.VALVE_3_REQ;
-    }
-    notifyChageValue();
-}
-
-// int32_t pantry_room_valve;
-
-int32_t get_var_pantry_room_valve() {
-    return can_out.CTRL_VALVE.VALVE_4_REQ;
-}
-
-void set_var_pantry_room_valve(int32_t value) {
-    can_out.CTRL_VALVE.VALVE_4_REQ = constrain(value, 0, 255);
-    can_out.tx_now.ctrl_valve = 1;
-    if (var.scenario_id_active == MANUAL_CONTROL)
-    {
-      scenarios[var.scenario_id_active].pantry_room_valve = can_out.CTRL_VALVE.VALVE_4_REQ;
-    }
-    notifyChageValue();
-}
-
-// int32_t toilet_exhaust_valve;tc
-
-int32_t get_var_toilet_exhaust_valve() {
-    return can_out.CTRL_VALVE.VALVE_5_REQ < 50 ? 0 : 1;
-}
-
-void set_var_toilet_exhaust_valve(int32_t value) {
-    can_out.CTRL_VALVE.VALVE_5_REQ = value ? 100 : 0;
-    if (var.scenario_id_active == MANUAL_CONTROL)
-    {
-      scenarios[var.scenario_id_active].toilet_exhaust_valve = can_out.CTRL_VALVE.VALVE_5_REQ;
-    }
-    notifyChageValue();
-}
-
-// int32_t bathroom_exhaust_valve;
-
-int32_t get_var_bathroom_exhaust_valve() {
-    return can_out.CTRL_VALVE.VALVE_6_REQ < 50 ? 0 : 1;
-}
-
-void set_var_bathroom_exhaust_valve(int32_t value) {
-    can_out.CTRL_VALVE.VALVE_6_REQ = value ? 100 : 0;
-    if (var.scenario_id_active == MANUAL_CONTROL)
-    {
-      scenarios[var.scenario_id_active].bathroom_exhaust_valve = can_out.CTRL_VALVE.VALVE_6_REQ;
-    }
-    notifyChageValue();
-}
 
 int32_t get_var_brightness() {
     return var.brightness;
@@ -474,8 +386,11 @@ const char *get_var_wifi_ssid() {
 }
 
 void set_var_wifi_ssid(const char *value) {
+    if (value == NULL)
+        return;
     strncpy(var.wifi_ssid, value, sizeof(var.wifi_ssid) / sizeof(char));
     var.wifi_ssid[sizeof(var.wifi_ssid) / sizeof(char) - 1] = 0;
+    // Согранение во внутреннем механизме WiFi
 }
 
 const char *get_var_wifi_password() {
@@ -483,30 +398,340 @@ const char *get_var_wifi_password() {
 }
 
 void set_var_wifi_password(const char *value) {
+    if (value == NULL)
+        return;
     strncpy(var.wifi_password, value, sizeof(var.wifi_password) / sizeof(char));
     var.wifi_password[sizeof(var.wifi_password) / sizeof(char) - 1] = 0;
+    // Согранение во внутреннем механизме WiFi
 }
 
-int32_t get_var_scenario_id_active() {
-    return var.scenario_id_active;
+void native_variables_get_control_targets(ControlTargets *out)
+{
+    if (out == NULL)
+        return;
+
+    if (!lock_control_targets())
+    {
+        memset(out, 0, sizeof(*out));
+        return;
+    }
+
+    *out = var.controlTargets;
+    unlock_control_targets();
 }
 
-void set_var_scenario_id_active(int32_t value) {
-  if (var.scenario_id_active != value && var.scenario_id_active >= 0 && var.scenario_id_active < scenarios_number)
-  {
-    var.scenario_id_active = value;
-    can_out.CTRL_VALVE.VALVE_1_REQ = scenarios[var.scenario_id_active].family_room_valve;
-    can_out.CTRL_VALVE.VALVE_2_REQ = scenarios[var.scenario_id_active].master_bedroom_valve;
-    can_out.CTRL_VALVE.VALVE_3_REQ = scenarios[var.scenario_id_active].children_room_valve;
-    can_out.CTRL_VALVE.VALVE_4_REQ = scenarios[var.scenario_id_active].pantry_room_valve;
-    can_out.CTRL_VALVE.VALVE_5_REQ = scenarios[var.scenario_id_active].toilet_exhaust_valve;
-    can_out.CTRL_VALVE.VALVE_6_REQ = scenarios[var.scenario_id_active].bathroom_exhaust_valve;
-    can_out.CTRL_FAN.FAN_1_REQ     = scenarios[var.scenario_id_active].supply_fan_speed;
-    can_out.CTRL_FAN.FAN_2_REQ     = scenarios[var.scenario_id_active].exhaust_fan_speed;
+void native_variables_set_control_targets(const ControlTargets *targets)
+{
+    if (targets == NULL)
+        return;
+
+    ControlTargets safe = *targets;
+    safe.supply_fan_speed = (uint8_t)constrain(safe.supply_fan_speed, 0, CAN_SIGNAL_FAN_1_REQ_MAX);
+    safe.exhaust_fan_speed = (uint8_t)constrain(safe.exhaust_fan_speed, 0, CAN_SIGNAL_FAN_2_REQ_MAX);
+    safe.family_room_valve = (uint8_t)constrain(safe.family_room_valve, 0, CAN_SIGNAL_VALVE_1_REQ_MAX);
+    safe.master_bedroom_valve = (uint8_t)constrain(safe.master_bedroom_valve, 0, CAN_SIGNAL_VALVE_2_REQ_MAX);
+    safe.children_room_valve = (uint8_t)constrain(safe.children_room_valve, 0, CAN_SIGNAL_VALVE_3_REQ_MAX);
+    safe.pantry_room_valve = (uint8_t)constrain(safe.pantry_room_valve, 0, CAN_SIGNAL_VALVE_4_REQ_MAX);
+    safe.toilet_exhaust_valve = (uint8_t)constrain(safe.toilet_exhaust_valve, 0, CAN_SIGNAL_VALVE_5_REQ_MAX);
+    safe.bathroom_exhaust_valve = (uint8_t)constrain(safe.bathroom_exhaust_valve, 0, CAN_SIGNAL_VALVE_6_REQ_MAX);
+
+    if (!lock_control_targets())
+        return;
+
+    var.controlTargets = safe;
+
+    unlock_control_targets();
+}
+
+bool native_variables_take_valve_update_request(void)
+{
+    bool requested;
+
+    if (!lock_control_targets())
+        return false;
+
+    requested = var.valve_update_requested;
+    var.valve_update_requested = false;
+
+    unlock_control_targets();
+
+    return requested;
+}
+
+void can_node_ctrl_fan_cb(uint32_t id, uint64_t msg, uint32_t dlc)
+{
+    (void)id;
+    (void)msg;
+    (void)dlc;
+
+    ControlTargets targets;
+    native_variables_get_control_targets(&targets);
+
+    can_out.CTRL_FAN.FAN_1_REQ = targets.supply_fan_speed;
+    can_out.CTRL_FAN.FAN_2_REQ = targets.exhaust_fan_speed;
+}
+
+void can_node_ctrl_valve_cb(uint32_t id, uint64_t msg, uint32_t dlc)
+{
+    (void)id;
+    (void)msg;
+    (void)dlc;
+
+    ControlTargets targets;
+    native_variables_get_control_targets(&targets);
+
+    can_out.CTRL_VALVE.VALVE_1_REQ = targets.family_room_valve;
+    can_out.CTRL_VALVE.VALVE_2_REQ = targets.master_bedroom_valve;
+    can_out.CTRL_VALVE.VALVE_3_REQ = targets.children_room_valve;
+    can_out.CTRL_VALVE.VALVE_4_REQ = targets.pantry_room_valve;
+    can_out.CTRL_VALVE.VALVE_5_REQ = targets.toilet_exhaust_valve;
+    can_out.CTRL_VALVE.VALVE_6_REQ = targets.bathroom_exhaust_valve;
+}
+
+int32_t get_var_supply_fan_speed(void)
+{
+    ControlTargets targets;
+    native_variables_get_control_targets(&targets);
+    return targets.supply_fan_speed;
+}
+
+void set_var_supply_fan_speed(int32_t value)
+{
+    const uint8_t target = (uint8_t)constrain(value, 0, CAN_SIGNAL_FAN_1_REQ_MAX);
+
+    if (!lock_control_targets())
+        return;
+
+    var.controlTargets.supply_fan_speed = target;
+    if (var.scenario_id_active == MANUAL_CONTROL)
+        scenarios[MANUAL_CONTROL].supply_fan_speed = target;
+
+    unlock_control_targets();
 
     notifyChageValue();
-  }
 }
+
+int32_t get_var_exhaust_fan_speed(void)
+{
+    ControlTargets targets;
+    native_variables_get_control_targets(&targets);
+    return targets.exhaust_fan_speed;
+}
+
+void set_var_exhaust_fan_speed(int32_t value)
+{
+    const uint8_t target = (uint8_t)constrain(value, 0, CAN_SIGNAL_FAN_2_REQ_MAX);
+
+    if (!lock_control_targets())
+        return;
+
+    var.controlTargets.exhaust_fan_speed = target;
+    if (var.scenario_id_active == MANUAL_CONTROL)
+        scenarios[MANUAL_CONTROL].exhaust_fan_speed = target;
+
+    unlock_control_targets();
+
+    notifyChageValue();
+}
+
+int32_t get_var_family_room_valve(void)
+{
+    ControlTargets targets;
+    native_variables_get_control_targets(&targets);
+    return targets.family_room_valve;
+}
+
+void set_var_family_room_valve(int32_t value)
+{
+    const uint8_t target = (uint8_t)constrain(value, 0, CAN_SIGNAL_VALVE_1_REQ_MAX);
+
+    if (!lock_control_targets())
+        return;
+
+    if (var.controlTargets.family_room_valve != target)
+    {
+        var.controlTargets.family_room_valve = target;
+        if (var.scenario_id_active == MANUAL_CONTROL)
+            scenarios[MANUAL_CONTROL].family_room_valve = target;
+        var.valve_update_requested = true;
+    }
+
+    unlock_control_targets();
+
+    notifyChageValue();
+}
+
+int32_t get_var_master_bedroom_valve(void)
+{
+    ControlTargets targets;
+    native_variables_get_control_targets(&targets);
+    return targets.master_bedroom_valve;
+}
+
+void set_var_master_bedroom_valve(int32_t value)
+{
+    const uint8_t target = (uint8_t)constrain(value, 0, CAN_SIGNAL_VALVE_2_REQ_MAX);
+
+    if (!lock_control_targets())
+        return;
+
+    if (var.controlTargets.master_bedroom_valve != target)
+    {
+        var.controlTargets.master_bedroom_valve = target;
+        if (var.scenario_id_active == MANUAL_CONTROL)
+            scenarios[MANUAL_CONTROL].master_bedroom_valve = target;
+        var.valve_update_requested = true;
+    }
+
+    unlock_control_targets();
+
+    notifyChageValue();
+}
+
+int32_t get_var_children_room_valve(void)
+{
+    ControlTargets targets;
+    native_variables_get_control_targets(&targets);
+    return targets.children_room_valve;
+}
+
+void set_var_children_room_valve(int32_t value)
+{
+    const uint8_t target = (uint8_t)constrain(value, 0, CAN_SIGNAL_VALVE_3_REQ_MAX);
+
+    if (!lock_control_targets())
+        return;
+
+    if (var.controlTargets.children_room_valve != target)
+    {
+        var.controlTargets.children_room_valve = target;
+        if (var.scenario_id_active == MANUAL_CONTROL)
+            scenarios[MANUAL_CONTROL].children_room_valve = target;
+        var.valve_update_requested = true;
+    }
+
+    unlock_control_targets();
+
+    notifyChageValue();
+}
+
+int32_t get_var_pantry_room_valve(void)
+{
+    ControlTargets targets;
+    native_variables_get_control_targets(&targets);
+    return targets.pantry_room_valve;
+}
+
+void set_var_pantry_room_valve(int32_t value)
+{
+    const uint8_t target = (uint8_t)constrain(value, 0, CAN_SIGNAL_VALVE_4_REQ_MAX);
+
+    if (!lock_control_targets())
+        return;
+
+    if (var.controlTargets.pantry_room_valve != target)
+    {
+        var.controlTargets.pantry_room_valve = target;
+        if (var.scenario_id_active == MANUAL_CONTROL)
+            scenarios[MANUAL_CONTROL].pantry_room_valve = target;
+        var.valve_update_requested = true;
+    }
+
+    unlock_control_targets();
+
+    notifyChageValue();
+}
+
+int32_t get_var_toilet_exhaust_valve(void)
+{
+    ControlTargets targets;
+    native_variables_get_control_targets(&targets);
+    return targets.toilet_exhaust_valve < 50 ? 0 : 1;
+}
+
+void set_var_toilet_exhaust_valve(int32_t value)
+{
+    const uint8_t target = value ? CAN_SIGNAL_VALVE_5_REQ_MAX : 0;
+
+    if (!lock_control_targets())
+        return;
+
+    var.controlTargets.toilet_exhaust_valve = target;
+    if (var.scenario_id_active == MANUAL_CONTROL)
+        scenarios[MANUAL_CONTROL].toilet_exhaust_valve = target;
+
+    unlock_control_targets();
+
+    notifyChageValue();
+}
+
+int32_t get_var_bathroom_exhaust_valve(void)
+{
+    ControlTargets targets;
+    native_variables_get_control_targets(&targets);
+    return targets.bathroom_exhaust_valve < 50 ? 0 : 1;
+}
+
+void set_var_bathroom_exhaust_valve(int32_t value)
+{
+    const uint8_t target = value ? CAN_SIGNAL_VALVE_6_REQ_MAX : 0;
+
+    if (!lock_control_targets())
+        return;
+
+    var.controlTargets.bathroom_exhaust_valve = target;
+    if (var.scenario_id_active == MANUAL_CONTROL)
+        scenarios[MANUAL_CONTROL].bathroom_exhaust_valve = target;
+
+    unlock_control_targets();
+
+    notifyChageValue();
+}
+
+int32_t get_var_scenario_id_active(void)
+{
+    int32_t value;
+    if (!lock_control_targets())
+        return -1;
+
+    value = var.scenario_id_active;
+    unlock_control_targets();
+    return value;
+}
+
+void set_var_scenario_id_active(int32_t value)
+{
+    bool changed = false;
+
+    if (!lock_control_targets())
+        return;
+
+    if (value >= 0 && value < scenarios_number && value != var.scenario_id_active)
+    {
+        var.scenario_id_active = value;
+
+        var.controlTargets.family_room_valve = (uint8_t)constrain(scenarios[value].family_room_valve, 0, CAN_SIGNAL_VALVE_1_REQ_MAX);
+        var.controlTargets.master_bedroom_valve = (uint8_t)constrain(scenarios[value].master_bedroom_valve, 0, CAN_SIGNAL_VALVE_2_REQ_MAX);
+        var.controlTargets.children_room_valve = (uint8_t)constrain(scenarios[value].children_room_valve, 0, CAN_SIGNAL_VALVE_3_REQ_MAX);
+        var.controlTargets.pantry_room_valve = (uint8_t)constrain(scenarios[value].pantry_room_valve, 0, CAN_SIGNAL_VALVE_4_REQ_MAX);
+        var.controlTargets.toilet_exhaust_valve = (uint8_t)constrain(scenarios[value].toilet_exhaust_valve, 0, CAN_SIGNAL_VALVE_5_REQ_MAX);
+        var.controlTargets.bathroom_exhaust_valve = (uint8_t)constrain(scenarios[value].bathroom_exhaust_valve, 0, CAN_SIGNAL_VALVE_6_REQ_MAX);
+        var.controlTargets.supply_fan_speed = (uint8_t)constrain(scenarios[value].supply_fan_speed, 0, CAN_SIGNAL_FAN_1_REQ_MAX);
+        var.controlTargets.exhaust_fan_speed = (uint8_t)constrain(scenarios[value].exhaust_fan_speed, 0, CAN_SIGNAL_FAN_2_REQ_MAX);
+
+        // Новые задания клапанов 1–4 нужно отправить вне очереди.
+        var.valve_update_requested = true;
+        changed = true;
+    }
+
+    unlock_control_targets();
+
+    if (changed)
+        notifyChageValue();
+}
+
+
+
 
 void can_node_master_bedroom_a_cb(uint32_t id, uint64_t msg, uint32_t dlc)
 {
