@@ -25,7 +25,6 @@ extern "C" {
 #include "src/ui/screens.h"
 #include "src/ui/vars.h"
 
-#include "esp_timer.h"
 #include "xcp_bridge.h"
 #include "scenarios.h"
 #include "server.h"
@@ -137,7 +136,6 @@ void setup() {
   // Принудительно забираем StatusBar у экрана и отдаем его верхнему слою LVGL
   lv_obj_set_parent(objects.status_bar, lv_layer_top()); 
   lv_obj_set_parent(objects.background_image, lv_layer_bottom()); 
-  screen_timer_init();
 
   // Wi-Fi
   WiFi.mode(WIFI_STA); 
@@ -153,7 +151,10 @@ void setup() {
 
   configTzTime(timeZone, ntpServer);
 
-  tempSensorInit(&var.temperatureSelf, &var.humiditySelf);
+  if (!tempSensorInit())
+  {
+    Serial.println("Не удалось запустить задачи для DHT22");
+  }
 
   // TCP for XCP
   xcpBridge_vent = new XcpBridge(XCP_UDP_TCP, 18001, 20001, 0x7AE, 0x7AF, 0, MBN_NEXT_FREE_BUS_0);
@@ -264,9 +265,12 @@ void action_reset_request(lv_event_t *e) {
 // === Обновление глобальных переменных статуса ===
 void status_update_poll(void)
 {
-  if(status_bar_update_req)
+  static uint32_t lastStatusUpdateMs = 0;
+  const uint32_t nowMs = millis();
+  if ((uint32_t)(nowMs - lastStatusUpdateMs) >= 100)
   {
-    status_bar_update_req = 0;
+    lastStatusUpdateMs = nowMs;
+
     // Время
     time_t now;
     struct tm timeinfo;
@@ -326,8 +330,14 @@ void status_update_poll(void)
   else
     snprintf(var.temperature_str, sizeof(var.temperature_str), "--°C");
 #elif defined(DHT22_USED)
-  if (var.temperatureSelf > -126.0f)
+  DHT22Data dhtData;
+  bool dhtIsValid = dht22GetData(&dhtData) && (uint32_t)(millis() - dhtData.last_update_ms) < 15000;
+  if (dhtIsValid)
+  {
+    var.temperatureSelf = dhtData.temperature;
+    var.humiditySelf = dhtData.humidity;
     snprintf(var.temperature_str, sizeof(var.temperature_str), "%.1f°C %.0f%%", var.temperatureSelf, var.humiditySelf);
+  }
   else
     snprintf(var.temperature_str, sizeof(var.temperature_str), "--°C --%%");
 #else
@@ -446,25 +456,7 @@ void saveCurrentStatePoll(void)
   }
 }
 
-// === Функции таймеров ===
 
-void screen_timer_init(void)
-{
-  const esp_timer_create_args_t screen_timer_args = {
-    .callback = &screen_timer_update,  // Указываем нашу функцию
-    .name = "100 ms Screen timer"      // Имя таймера для отладки
-  };
-  esp_timer_handle_t screen_timer;
-  esp_timer_create(&screen_timer_args, &screen_timer);
-  esp_timer_start_periodic(screen_timer, 100000);
-}
-
-void screen_timer_update(void *arg)
-{
-  status_bar_update_req = 1;
-}
-
-//TODO delete
 
 
 
