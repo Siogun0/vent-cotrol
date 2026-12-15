@@ -51,6 +51,12 @@ typedef struct ControlTargets
   uint8_t bathroom_exhaust_valve;
 } ControlTargets;
 
+typedef struct NativePersistentState
+{
+  ControlTargets control_targets;
+  int32_t scenario_id_active;
+  ControlTargets manual_control_targets;
+} NativePersistentState;
 
 struct Var
 {
@@ -102,6 +108,7 @@ void prepare_room_data(RoomStateOut* out, const RoomStateIn* in);
 void native_variables_get_control_targets(ControlTargets *out);
 void native_variables_set_control_targets(const ControlTargets *targets);
 bool native_variables_take_valve_update_request(void);
+bool native_variables_get_persistent_state(NativePersistentState *out);
 
 const char *get_var_family_room_aqi_str();
 void set_var_family_room_aqi_str(const char *value);

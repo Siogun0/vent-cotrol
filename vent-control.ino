@@ -410,30 +410,31 @@ void saveCurrentStatePoll(void)
 {
   if(millis() - lastChangingValue > 10000)
   {
-    ControlTargets targets;
-    native_variables_get_control_targets(&targets);
+    NativePersistentState state;
+    if (native_variables_get_persistent_state(&state) && prefs.begin("actual_state"))
+    {
+      prefs.putUChar("valve_1", state.control_targets.family_room_valve);
+      prefs.putUChar("valve_2", state.control_targets.master_bedroom_valve);
+      prefs.putUChar("valve_3", state.control_targets.children_room_valve);
+      prefs.putUChar("valve_4", state.control_targets.pantry_room_valve);
+      prefs.putUChar("valve_5", state.control_targets.toilet_exhaust_valve);
+      prefs.putUChar("valve_6", state.control_targets.bathroom_exhaust_valve);
+      prefs.putUChar("fan_1", state.control_targets.supply_fan_speed);
+      prefs.putUChar("fan_2", state.control_targets.exhaust_fan_speed);
 
-    prefs.begin("actual_state");
-    prefs.putUChar("valve_1", targets.family_room_valve);
-    prefs.putUChar("valve_2", targets.master_bedroom_valve);
-    prefs.putUChar("valve_3", targets.children_room_valve);
-    prefs.putUChar("valve_4", targets.pantry_room_valve);
-    prefs.putUChar("valve_5", targets.toilet_exhaust_valve);
-    prefs.putUChar("valve_6", targets.bathroom_exhaust_valve);
-    prefs.putUChar("fan_1",   targets.supply_fan_speed);
-    prefs.putUChar("fan_2",   targets.exhaust_fan_speed);
+      prefs.putInt("scenario_id", state.scenario_id_active);
 
-    prefs.putInt("scenario_id", var.scenario_id_active);
+      prefs.putUChar("valve_1_mn", state.manual_control_targets.family_room_valve);
+      prefs.putUChar("valve_2_mn", state.manual_control_targets.master_bedroom_valve);
+      prefs.putUChar("valve_3_mn", state.manual_control_targets.children_room_valve);
+      prefs.putUChar("valve_4_mn", state.manual_control_targets.pantry_room_valve);
+      prefs.putUChar("valve_5_mn", state.manual_control_targets.toilet_exhaust_valve);
+      prefs.putUChar("valve_6_mn", state.manual_control_targets.bathroom_exhaust_valve);
+      prefs.putUChar("fan_1_mn", state.manual_control_targets.supply_fan_speed);
+      prefs.putUChar("fan_2_mn", state.manual_control_targets.exhaust_fan_speed);
+      prefs.end();
+    }
 
-    prefs.putUChar("valve_1_mn", scenarios[MANUAL_CONTROL].family_room_valve);
-    prefs.putUChar("valve_2_mn", scenarios[MANUAL_CONTROL].master_bedroom_valve);
-    prefs.putUChar("valve_3_mn", scenarios[MANUAL_CONTROL].children_room_valve);
-    prefs.putUChar("valve_4_mn", scenarios[MANUAL_CONTROL].pantry_room_valve);
-    prefs.putUChar("valve_5_mn", scenarios[MANUAL_CONTROL].toilet_exhaust_valve);
-    prefs.putUChar("valve_6_mn", scenarios[MANUAL_CONTROL].bathroom_exhaust_valve);
-    prefs.putUChar("fan_1_mn",   scenarios[MANUAL_CONTROL].supply_fan_speed);
-    prefs.putUChar("fan_2_mn",   scenarios[MANUAL_CONTROL].exhaust_fan_speed);      
-    prefs.end();
 
     prefs.begin("settings");
     prefs.putUChar("brightness", var.brightness);

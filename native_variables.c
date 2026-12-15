@@ -458,6 +458,33 @@ bool native_variables_take_valve_update_request(void)
     return requested;
 }
 
+// Получает согласованный снимок всех данных namespace "actual_state".
+// ControlTargets, scenario_id_active и ручной сценарий копируются под одним Mutex.
+bool native_variables_get_persistent_state(NativePersistentState *out)
+{
+    if (out == NULL)
+        return false;
+
+    if (!lock_control_targets())
+        return false;
+
+    out->control_targets = var.controlTargets;
+    out->scenario_id_active = var.scenario_id_active;
+
+    out->manual_control_targets.supply_fan_speed =     (uint8_t)constrain(scenarios[MANUAL_CONTROL].supply_fan_speed, 0, CAN_SIGNAL_FAN_1_REQ_MAX);
+    out->manual_control_targets.exhaust_fan_speed =    (uint8_t)constrain(scenarios[MANUAL_CONTROL].exhaust_fan_speed, 0, CAN_SIGNAL_FAN_2_REQ_MAX);
+    out->manual_control_targets.family_room_valve =    (uint8_t)constrain(scenarios[MANUAL_CONTROL].family_room_valve, 0, CAN_SIGNAL_VALVE_1_REQ_MAX);
+    out->manual_control_targets.master_bedroom_valve = (uint8_t)constrain(scenarios[MANUAL_CONTROL].master_bedroom_valve, 0, CAN_SIGNAL_VALVE_2_REQ_MAX);
+    out->manual_control_targets.children_room_valve =  (uint8_t)constrain(scenarios[MANUAL_CONTROL].children_room_valve, 0, CAN_SIGNAL_VALVE_3_REQ_MAX);
+    out->manual_control_targets.pantry_room_valve =    (uint8_t)constrain(scenarios[MANUAL_CONTROL].pantry_room_valve, 0, CAN_SIGNAL_VALVE_4_REQ_MAX);
+    out->manual_control_targets.toilet_exhaust_valve = (uint8_t)constrain(scenarios[MANUAL_CONTROL].toilet_exhaust_valve, 0, CAN_SIGNAL_VALVE_5_REQ_MAX);
+    out->manual_control_targets.bathroom_exhaust_valve = (uint8_t)constrain(scenarios[MANUAL_CONTROL].bathroom_exhaust_valve, 0, CAN_SIGNAL_VALVE_6_REQ_MAX);
+
+    unlock_control_targets();
+
+    return true;
+}
+
 void can_node_ctrl_fan_cb(uint32_t id, uint64_t msg, uint32_t dlc)
 {
     (void)id;
